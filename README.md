@@ -4,8 +4,8 @@ Asistente personal de búsqueda de empleo. Busca vacantes de desarrollo y análi
 fuentes con acceso abierto, te deja pegar las de LinkedIn o Computrabajo, y registra cada
 postulación con su historial. Corre completo en tu computador y no cuesta nada.
 
-> Estado: **fase 2, parte 1** (hechos fijos y calificación del CV con IA local). El CV adaptado
-> por vacante, la carta y la postulación asistida llegan después.
+> Estado: **fase 2 completa** (calificación del CV, compatibilidad por vacante, CV adaptado y carta
+> con IA local). La postulación asistida llega en la fase 3.
 
 ## Qué hace hoy
 
@@ -33,6 +33,16 @@ postulación con su historial. Corre completo en tu computador y no cuesta nada.
   - *Validador de límites*: toda propuesta se compara con tus hechos fijos y tu CV. Se bloquea si
     sube tu nivel de idioma, suma años, agrega tecnologías que no tienes o inventa cifras. Donde
     falta una cifra, la IA deja `[¿cifra?]` para que pongas el dato real.
+- **Por cada vacante**:
+  - *Compatibilidad en %*: lista de requisitos (obligatorios y deseables) con cumple, parcial o no
+    cumple, y la evidencia de tu CV. Idiomas y años se comprueban siempre contra tus hechos fijos,
+    diga lo que diga la IA. Sin IA se usa una comparación por palabras clave.
+  - *CV adaptado*: parte de tu CV base y de tus hechos fijos. Empresas, cargos, fechas, estudios,
+    certificaciones e idiomas salen tal cual de la ficha; la IA solo elige qué destacar, ordena y
+    redacta con las palabras de la vacante. Lo que no pase el validador se bloquea y se lista.
+  - *Carta de presentación* en el idioma de la vacante, con las mismas reglas.
+  - Descarga en PDF (botón "Descargar CV en PDF", y en el diálogo de impresión eliges "Guardar
+    como PDF") o copia del CV en texto para formularios.
 
 ## Instalar y usar (Windows, macOS o Linux)
 
@@ -81,7 +91,8 @@ Sin IA, la calificación por reglas sigue funcionando.
    `https://jobs.lever.co/empresa` o `https://boards.greenhouse.io/empresa`.
 3. **Vacantes**: pulsa "Buscar vacantes nuevas", filtra y guarda las que te interesen.
 4. **Mi CV**: registra tus hechos fijos y pulsa "Calificar mi CV".
-5. **Postulaciones**: mueve cada una de estado a medida que avanzas.
+5. **Vacante**: ábrela, pulsa "Analizar compatibilidad" y luego "CV y carta para esta vacante".
+6. **Postulaciones**: mueve cada una de estado a medida que avanzas.
 
 ## Desarrollo
 
@@ -126,14 +137,14 @@ uv run alembic revision --autogenerate -m "descripcion"
 
 ## Reglas del proyecto
 
-- Costo cero: nada de servicios de pago. La IA será local con Ollama (fase 2).
+- Costo cero: nada de servicios de pago. La IA es local con Ollama; Groq gratis es opcional.
 - Nunca se automatizan sitios cuyos términos lo prohíben (LinkedIn, Indeed, Computrabajo…).
 - Las vacantes de Remotive se muestran citando a Remotive y enlazando la oferta original.
 - La IA nunca inventa datos del perfil.
 
 ## Hoja de ruta
 
-1. **Base usable** (esta versión): búsqueda, perfil, CV, seguimiento.
-2. **IA local**: requisitos, porcentaje de compatibilidad, CV adaptado y carta con Ollama.
+1. **Base usable**: búsqueda, perfil, CV, seguimiento.
+2. **IA local** (esta versión): calificación del CV, compatibilidad, CV adaptado y carta.
 3. **Postulación asistida**: cola de revisión y relleno de formularios con Playwright.
 4. **Seguimiento**: búsqueda programada, avisos, métricas e instalación con un comando.
