@@ -1,0 +1,15 @@
+@if (auth.loggedIn()) {
+  <header class="topbar">
+    <a class="brand" routerLink="/vacantes">Postula AI</a>
+    <nav aria-label="Principal">
+      <a routerLink="/vacantes" routerLinkActive="active">Vacantes</a>
+      <a routerLink="/postulaciones" routerLinkActive="active">Postulaciones</a>
+      <a routerLink="/empresas" routerLinkActive="active">Empresas</a>
+      <a routerLink="/perfil" routerLinkActive="active">Perfil</a>
+    </nav>
+    <button type="button" class="ghost" (click)="auth.logout()">Salir</button>
+  </header>
+}
+<main class="container">
+  <router-outlet />
+</main>
