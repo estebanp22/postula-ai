@@ -4,8 +4,8 @@ Asistente personal de búsqueda de empleo. Busca vacantes de desarrollo y análi
 fuentes con acceso abierto, te deja pegar las de LinkedIn o Computrabajo, y registra cada
 postulación con su historial. Corre completo en tu computador y no cuesta nada.
 
-> Estado: **fase 1** (búsqueda y seguimiento). La IA de compatibilidad, el CV adaptado y la
-> postulación asistida llegan en las fases 2 y 3.
+> Estado: **fase 2, parte 1** (hechos fijos y calificación del CV con IA local). El CV adaptado
+> por vacante, la carta y la postulación asistida llegan después.
 
 ## Qué hace hoy
 
@@ -23,6 +23,16 @@ postulación con su historial. Corre completo en tu computador y no cuesta nada.
   visita esos sitios porque sus términos prohíben automatizarlos.
 - Filtros por texto, país, modalidad remota y fuente.
 - Tablero de postulaciones con estados (por revisar, enviada, entrevista, oferta…) e historial.
+- **Mi CV**:
+  - *Hechos fijos*: idiomas con nivel MCER, empleos con fechas, estudios, certificaciones y años
+    por tecnología. La IA puede sugerirlos desde tu CV, pero solo se guardan cuando los revisas.
+  - *Calificación*: puntaje de 0 a 100 por lectura ATS, palabras clave, logros medibles, verbos de
+    acción, fórmula XYZ, extensión y banderas rojas (datos personales, frases genéricas, funciones
+    en vez de logros, huecos laborales…).
+  - *Revisión por viñeta con IA*: dejar, quitar, reescribir o agregar, con la propuesta reescrita.
+  - *Validador de límites*: toda propuesta se compara con tus hechos fijos y tu CV. Se bloquea si
+    sube tu nivel de idioma, suma años, agrega tecnologías que no tienes o inventa cifras. Donde
+    falta una cifra, la IA deja `[¿cifra?]` para que pongas el dato real.
 
 ## Instalar y usar (Windows, macOS o Linux)
 
@@ -47,8 +57,21 @@ Luego:
 docker compose up -d --build
 ```
 
-Abre <http://localhost:8080>, crea tu cuenta y completa tu perfil. Para detenerla:
+La primera vez se descarga el modelo de IA (unos 5 GB); puedes ver el avance con
+`docker compose logs -f ollama-init`. Abre <http://localhost:8080>, crea tu cuenta y completa tu
+perfil. Para detenerla:
 `docker compose down` (tus datos quedan guardados en el volumen `pgdata`).
+
+### IA local
+
+| Equipo | Configuración en `.env` |
+| --- | --- |
+| 32 GB de RAM sin GPU | `POSTULA_OLLAMA_MODEL=qwen3:8b` (predeterminado) |
+| 16 GB de RAM | `POSTULA_OLLAMA_MODEL=qwen3:4b` |
+| GPU NVIDIA (por ejemplo RTX 3050) | además: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d` (requiere el soporte de GPU de Docker Desktop) |
+| Sin IA local | `POSTULA_AI_PROVIDER=groq` y una clave gratuita en `POSTULA_GROQ_API_KEY`; tu CV sale a los servidores de Groq |
+
+Sin IA, la calificación por reglas sigue funcionando.
 
 ### Primeros pasos en la app
 
@@ -57,7 +80,8 @@ Abre <http://localhost:8080>, crea tu cuenta y completa tu perfil. Para detenerl
 2. **Empresas**: pega la página de empleos de empresas que te interesen, por ejemplo
    `https://jobs.lever.co/empresa` o `https://boards.greenhouse.io/empresa`.
 3. **Vacantes**: pulsa "Buscar vacantes nuevas", filtra y guarda las que te interesen.
-4. **Postulaciones**: mueve cada una de estado a medida que avanzas.
+4. **Mi CV**: registra tus hechos fijos y pulsa "Calificar mi CV".
+5. **Postulaciones**: mueve cada una de estado a medida que avanzas.
 
 ## Desarrollo
 

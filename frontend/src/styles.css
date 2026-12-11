@@ -345,3 +345,123 @@ button.link {
 .detail .row {
   margin: 12px 0;
 }
+
+.notice.warn {
+  color: #8a5a00;
+  background: #fff4d6;
+}
+.row.between {
+  justify-content: space-between;
+}
+.fact-row input:not([type='number']):not([type='month']) {
+  flex: 1 1 180px;
+}
+.fact-row input[type='number'] {
+  width: 90px;
+}
+label.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.score-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 700px) {
+  .score-row {
+    grid-template-columns: 1fr;
+  }
+}
+.score {
+  font-size: 3rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 24px 0;
+  border-radius: var(--radius);
+}
+.score span {
+  font-size: 1rem;
+  color: var(--muted);
+}
+.score.good {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.score.mid {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+.score.low {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.criteria {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.bar {
+  height: 6px;
+  background: var(--bg);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 4px 0;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.flags,
+.bullets {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.flag {
+  padding: 8px 12px;
+  border-left: 4px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+}
+.flag.alta {
+  border-left-color: var(--danger);
+}
+.flag.media {
+  border-left-color: #d99a00;
+}
+.flag .tag {
+  margin-right: 6px;
+}
+.excerpt {
+  color: var(--muted);
+  margin-top: 4px;
+  font-style: italic;
+}
+.tag.action.dejar {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.tag.action.quitar {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.tag.action.reescribir,
+.tag.action.agregar {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.original {
+  text-decoration: none;
+  margin: 8px 0 4px;
+}
+.suggestion {
+  background: var(--accent-soft);
+  padding: 8px 10px;
+  border-radius: 8px;
+}

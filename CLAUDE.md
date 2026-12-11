@@ -11,3 +11,7 @@
 - Tras cambiar `backend/app/models.py`, genera una migración de Alembic; la CI corre `alembic check`.
 - Comandos: `uv run pytest`, `uv run ruff check . && uv run ruff format .` (backend);
   `npm test`, `npx ng build` (frontend); `npx playwright test` (e2e).
+- IA: todo pasa por `app/ai` (`generate` + `Provider`). En pruebas usa `FakeProvider` o
+  `app.dependency_overrides[get_ai]`; nunca llames a Ollama ni a Groq de verdad.
+- Todo texto generado para el CV pasa por `app/cv/validator.validate` contra los hechos fijos y el
+  CV original (nunca contra la vacante). Lo que no pase se bloquea, no se muestra.

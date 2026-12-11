@@ -2,7 +2,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  AIStatus,
   Application,
+  CvAudit,
+  FactSheet,
   ApplicationDetail,
   ApplicationStatus,
   Company,
@@ -90,6 +93,31 @@ export class Api {
 
   deleteResume(id: number): Observable<void> {
     return this.http.delete<void>(`/api/resumes/${id}`);
+  }
+
+  facts(): Observable<FactSheet> {
+    return this.http.get<FactSheet>('/api/facts');
+  }
+
+  saveFacts(sheet: FactSheet): Observable<FactSheet> {
+    const { total_experience_years: _t, updated_at: _u, ...body } = sheet;
+    return this.http.put<FactSheet>('/api/facts', body);
+  }
+
+  extractFacts(resumeId: number): Observable<FactSheet> {
+    return this.http.post<FactSheet>(`/api/resumes/${resumeId}/extract-facts`, {});
+  }
+
+  auditResume(resumeId: number, useAi = true): Observable<CvAudit> {
+    return this.http.post<CvAudit>(`/api/resumes/${resumeId}/audit`, {}, { params: { use_ai: useAi } });
+  }
+
+  latestAudit(resumeId: number): Observable<CvAudit | null> {
+    return this.http.get<CvAudit | null>(`/api/resumes/${resumeId}/audits/latest`);
+  }
+
+  aiStatus(): Observable<AIStatus> {
+    return this.http.get<AIStatus>('/api/ai/status');
   }
 
   applications(): Observable<Application[]> {

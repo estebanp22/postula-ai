@@ -27,6 +27,10 @@ services:
       POSTULA_DATABASE_URL: postgresql+psycopg://postula:${POSTGRES_PASSWORD:-postula}@db:5432/postula
       POSTULA_JWT_SECRET: ${POSTULA_JWT_SECRET:?Define POSTULA_JWT_SECRET en el archivo .env}
       POSTULA_CORS_ORIGINS: '["http://localhost:8080"]'
+      POSTULA_AI_PROVIDER: ${POSTULA_AI_PROVIDER:-ollama}
+      POSTULA_OLLAMA_URL: http://ollama:11434
+      POSTULA_OLLAMA_MODEL: ${POSTULA_OLLAMA_MODEL:-qwen3:8b}
+      POSTULA_GROQ_API_KEY: ${POSTULA_GROQ_API_KEY:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 10s
@@ -42,5 +46,28 @@ services:
     ports:
       - "127.0.0.1:${POSTULA_PORT:-8080}:80"
 
+  # IA local. La primera vez descarga el modelo (unos 5 GB para qwen3:8b).
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "${POSTULA_OLLAMA_MODEL:-qwen3:8b}"]
+    restart: "no"
+
 volumes:
   pgdata:
+  ollama:

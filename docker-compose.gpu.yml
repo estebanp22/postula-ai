@@ -1,0 +1,11 @@
+# Usa la tarjeta NVIDIA (por ejemplo una RTX 3050) para que la IA responda más rápido.
+# docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
