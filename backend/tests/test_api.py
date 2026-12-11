@@ -122,6 +122,7 @@ def test_add_company_from_url(client, auth):
         "ats": "lever",
         "slug": "acme",
         "watch": True,
+        "auto": False,
     }
     again = client.post("/api/companies", json={"url": "jobs.lever.co/acme/123"}, headers=auth)
     assert again.json()["id"] == resp.json()["id"]
@@ -179,7 +180,17 @@ def test_sync_rejects_unknown_source(client, auth):
 
 def test_sources_listing(client, auth):
     sources = {s["source"] for s in client.get("/api/jobs/sources", headers=auth).json()}
-    assert sources == {"greenhouse", "lever", "ashby", "workable", "remotive", "getonboard"}
+    assert sources == {
+        "greenhouse",
+        "lever",
+        "ashby",
+        "workable",
+        "remotive",
+        "getonboard",
+        "jobicy",
+        "himalayas",
+        "jooble",
+    }
 
 
 # --- postulaciones ---

@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     sync_workers: int = 6
     # Remotive pide no consultar su API con demasiada frecuencia.
     remotive_min_interval_hours: int = 6
+    # Búsqueda automática en segundo plano cada N horas (0 la apaga).
+    auto_sync_hours: float = 6.0
+    # Empresas nuevas que se agregan solas por búsqueda al detectar su tablero ATS.
+    auto_companies_per_sync: int = 30
+    # Jooble (opcional): claves gratuitas por país, p. ej. {"co": "clave", "es": "clave"}.
+    jooble_keys: dict[str, str] = {}
+    jooble_min_interval_hours: int = 12
 
     # IA: "ollama" (local, predeterminado), "groq" (nube gratuita, opcional) u "off".
     ai_provider: str = "ollama"

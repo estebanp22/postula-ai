@@ -9,8 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.connectors import COMPANY_CONNECTORS, SEARCH_CONNECTORS, NormalizedJob
-from app.connectors.base import make_client
+from app.connectors import COMPANY_CONNECTORS, SEARCH_CONNECTORS, NormalizedJob, parse_ats_url
+from app.connectors.base import OTHER, REMOTE_WORDS, detect_language, make_client, normalize_key
 from app.models import Company, Job, Profile, SourceRun, utcnow
 
 DEFAULT_KEYWORDS = ["python", "data analyst", "analista de datos", "developer", "desarrollador"]
@@ -33,6 +33,7 @@ class SourceResult:
     duplicates: int = 0
     errors: list[str] = field(default_factory=list)
     skipped: str = ""
+    companies_added: int = 0
 
 
 def upsert_jobs(
@@ -75,11 +76,46 @@ def _apply(job: Job, nj: NormalizedJob, company_id: int | None) -> None:
     job.description = nj.description
     job.location = nj.location[:300]
     job.remote = nj.remote
-    job.countries = nj.countries
+    job.countries = restrict_unknown(nj.countries, nj.remote, nj.location)
+    job.language = (nj.language or detect_language(nj.title, nj.description))[:5]
     job.salary = nj.salary[:200]
     job.published_at = nj.published_at
     job.dedupe_hash = nj.dedupe_hash
     job.fetched_at = utcnow()
+
+
+def restrict_unknown(countries: list[str], remote: bool, location: str) -> list[str]:
+    """Marca como "otro país" las vacantes con una ubicación que no reconocemos.
+
+    Así una vacante "Remote - USA" no se confunde con una remota sin restricción.
+    """
+    if countries:
+        return countries
+    words = normalize_key(location or "").split()
+    rest = [w for w in words if w not in REMOTE_WORDS and w not in {"100", "fully", "only"}]
+    return [OTHER] if rest else []
+
+
+def discover_companies(db: Session, jobs: list[NormalizedJob], limit: int) -> list[Company]:
+    """Agrega solas las empresas cuyas vacantes llevan a un tablero ATS público."""
+    added: list[Company] = []
+    for nj in jobs:
+        if len(added) >= limit:
+            break
+        for url in (nj.apply_url, nj.url):
+            parsed = parse_ats_url(url) if url else None
+            if parsed is None:
+                continue
+            ats, slug = parsed
+            exists = db.scalar(select(Company.id).where(Company.ats == ats, Company.slug == slug))
+            if exists or any(c.ats == ats and c.slug == slug for c in added):
+                break
+            company = Company(name=nj.company_name or slug, ats=ats, slug=slug, auto=True)
+            db.add(company)
+            added.append(company)
+            break
+    db.flush()
+    return added
 
 
 def collect_keywords(db: Session) -> list[str]:
@@ -115,24 +151,35 @@ def sync_sources(
     own_client = client is None
     client = client or make_client()
     results: list[SourceResult] = []
+    min_hours = {
+        "remotive": settings.remotive_min_interval_hours,
+        "jooble": settings.jooble_min_interval_hours,
+    }
+    # Primero las bolsas de empleo: descubren empresas que luego se leen en su ATS.
+    ordered = [s for s in wanted if s not in COMPANY_CONNECTORS] + [
+        s for s in wanted if s in COMPANY_CONNECTORS
+    ]
+    discovered = 0
     try:
-        for source in wanted:
+        for source in ordered:
             result = SourceResult(source=source)
             if source in COMPANY_CONNECTORS:
                 _sync_company_source(db, source, client, result, settings.sync_workers)
             elif source in SEARCH_CONNECTORS:
-                if (
-                    source == "remotive"
-                    and not force
-                    and _recent_success(db, source, settings.remotive_min_interval_hours)
-                ):
-                    result.skipped = (
-                        f"Consultada hace menos de {settings.remotive_min_interval_hours} h"
-                    )
+                hours = min_hours.get(source, 0)
+                if source == "jooble" and not settings.jooble_keys:
+                    result.skipped = "Opcional: agrega una clave gratuita de Jooble para usarla"
+                elif hours and not force and _recent_success(db, source, hours):
+                    result.skipped = f"Consultada hace menos de {hours} h"
                 else:
                     try:
                         jobs = SEARCH_CONNECTORS[source].search(client, kws)
                         _add(result, upsert_jobs(db, jobs))
+                        room = settings.auto_companies_per_sync - discovered
+                        if room > 0:
+                            new = discover_companies(db, jobs, room)
+                            discovered += len(new)
+                            result.companies_added = len(new)
                     except (httpx.HTTPError, ValueError) as exc:
                         result.errors.append(f"{source}: {exc}")
             else:
