@@ -12,8 +12,9 @@ import { Company, SOURCE_LABELS, SourceInfo } from '../core/models';
       <div>
         <h1>Empresas y fuentes</h1>
         <p class="muted">
-          Greenhouse, Lever, Ashby y Workable se consultan por empresa. Pega la URL de su página de
-          empleos para vigilarla.
+          Las empresas se agregan solas cuando la búsqueda encuentra una vacante suya publicada en
+          Greenhouse, Lever, Ashby o Workable; desde ahí se revisan todas sus vacantes. Si quieres
+          vigilar una en particular, también puedes pegar la URL de su página de empleos.
         </p>
       </div>
     </header>
@@ -34,7 +35,12 @@ import { Company, SOURCE_LABELS, SourceInfo } from '../core/models';
       <tbody>
         @for (c of companies(); track c.id) {
           <tr>
-            <td>{{ c.name }}</td>
+            <td>
+              {{ c.name }}
+              @if (c.auto) {
+                <span class="tag">Agregada sola</span>
+              }
+            </td>
             <td>{{ label(c.ats) }}</td>
             <td><code>{{ c.slug }}</code></td>
             <td><input type="checkbox" [checked]="c.watch" (change)="toggle(c)" [attr.aria-label]="'Vigilar ' + c.name" /></td>

@@ -5,6 +5,7 @@ export interface Job {
   title: string;
   location: string;
   countries: string[];
+  language: string;
   remote: boolean;
   salary: string;
   url: string;
@@ -27,6 +28,8 @@ export interface JobPage {
 export interface JobQuery {
   q?: string;
   countries?: string;
+  eligible?: boolean;
+  language?: string;
   remote?: boolean | null;
   source?: string;
   since_days?: number | null;
@@ -42,6 +45,7 @@ export interface SyncResult {
   duplicates: number;
   errors: string[];
   skipped: string;
+  companies_added?: number;
 }
 
 export interface SourceInfo {
@@ -57,6 +61,7 @@ export interface Company {
   ats: string;
   slug: string;
   watch: boolean;
+  auto?: boolean;
 }
 
 export interface Profile {
@@ -67,6 +72,7 @@ export interface Profile {
   languages: string[];
   search_keywords: string[];
   target_countries: string[];
+  home_country: string;
   remote_only: boolean;
   min_salary_usd: number | null;
   match_threshold: number;
@@ -137,8 +143,28 @@ export const SOURCE_LABELS: Record<string, string> = {
   workable: 'Workable',
   remotive: 'Remotive',
   getonboard: 'Get on Board',
+  jobicy: 'Jobicy',
+  himalayas: 'Himalayas',
+  jooble: 'Jooble',
+  magneto: 'Magneto',
+  correo: 'Alertas por correo',
+  linkedin: 'LinkedIn (alerta)',
+  indeed: 'Indeed (alerta)',
+  computrabajo: 'Computrabajo (alerta)',
   manual: 'Manual',
 };
+
+/** Fuentes cuyos términos piden citarlas con un enlace a su sitio. */
+export const SOURCE_CREDITS: Record<string, string> = {
+  remotive: 'https://remotive.com',
+  getonboard: 'https://www.getonbrd.com',
+  jobicy: 'https://jobicy.com',
+  himalayas: 'https://himalayas.app',
+  jooble: 'https://jooble.org',
+  magneto: 'https://www.magneto365.com',
+};
+
+export const LANGUAGE_LABELS: Record<string, string> = { es: 'Español', en: 'Inglés', pt: 'Portugués' };
 
 export const COUNTRIES: { code: string; name: string }[] = [
   { code: 'CO', name: 'Colombia' },

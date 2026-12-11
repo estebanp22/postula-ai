@@ -18,3 +18,8 @@
 - CV adaptado por vacante (`app/cv/tailor.py`): los datos fijos (empresas, cargos, fechas,
   estudios, idiomas) salen de la ficha, nunca del texto de la IA; `enforce_facts` corrige idiomas
   y años del análisis de compatibilidad aunque la IA diga otra cosa.
+- Fuentes de LinkedIn, Indeed y Computrabajo: solo por correos de alerta del usuario
+  (`connectors/mail_alerts.py`, IMAP de solo lectura) o el marcador "Guardar en Postula"; nunca
+  peticiones a esos sitios. Magneto se lee por su sitemap respetando robots.txt (sin `?`).
+- La búsqueda automática (`services/scheduler.py`) se apaga en pruebas con
+  `POSTULA_AUTO_SYNC_HOURS=0`.

@@ -44,17 +44,18 @@ const split = (text: string): string[] =>
           <textarea name="skills" rows="2" [(ngModel)]="skills"></textarea>
         </label>
         <label>Idiomas (separados por coma) <input name="langs" [(ngModel)]="languages" /></label>
-        <fieldset>
-          <legend>Países objetivo</legend>
-          <div class="row wrap">
+        <label>
+          País desde donde aplicas
+          <select name="home" [(ngModel)]="p.home_country">
             @for (c of countries; track c.code) {
-              <label class="check">
-                <input type="checkbox" [checked]="p.target_countries.includes(c.code)" (change)="toggleCountry(c.code)" />
-                {{ c.name }}
-              </label>
+              <option [value]="c.code">{{ c.name }}</option>
             }
-          </div>
-        </fieldset>
+          </select>
+          <span class="muted small">
+            La búsqueda no se limita a unos países: muestra las vacantes de tu país y las remotas
+            abiertas a él (LATAM o todo el mundo), estén donde estén.
+          </span>
+        </label>
         <label class="check"><input type="checkbox" name="remote_only" [(ngModel)]="p.remote_only" /> Solo remoto</label>
         <div class="grid-2">
           <label>
@@ -124,15 +125,6 @@ export class ProfilePage implements OnInit {
 
   loadResumes(): void {
     this.api.resumes().subscribe({ next: (r) => this.resumes.set(r) });
-  }
-
-  toggleCountry(code: string): void {
-    const p = this.profile();
-    if (!p) return;
-    const set = new Set(p.target_countries);
-    if (set.has(code)) set.delete(code);
-    else set.add(code);
-    this.profile.set({ ...p, target_countries: [...set] });
   }
 
   save(): void {

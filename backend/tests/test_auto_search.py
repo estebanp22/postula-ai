@@ -318,3 +318,9 @@ def test_manual_job_detects_language(client, auth):
         "description": "Buscamos analista con experiencia en SQL para el equipo",
     }
     assert client.post("/api/jobs/manual", json=body, headers=auth).json()["language"] == "es"
+
+
+def test_sources_can_be_turned_off(db, monkeypatch):
+    monkeypatch.setattr(get_settings(), "sources_off", ["magneto"])
+    [result] = sync_sources(db, sources=["magneto"], keywords=["sql"])
+    assert result.skipped == "Desactivada en la configuración"

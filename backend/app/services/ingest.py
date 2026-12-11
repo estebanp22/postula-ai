@@ -164,7 +164,9 @@ def sync_sources(
     try:
         for source in ordered:
             result = SourceResult(source=source)
-            if source in COMPANY_CONNECTORS:
+            if source in settings.sources_off:
+                result.skipped = "Desactivada en la configuración"
+            elif source in COMPANY_CONNECTORS:
                 _sync_company_source(db, source, client, result, settings.sync_workers)
             elif source in SEARCH_CONNECTORS:
                 hours = min_hours.get(source, 0)

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     sync_workers: int = 6
     # Remotive pide no consultar su API con demasiada frecuencia.
     remotive_min_interval_hours: int = 6
+    # Fuentes que no se consultan nunca, p. ej. ["magneto"].
+    sources_off: list[str] = []
     # Búsqueda automática en segundo plano cada N horas (0 la apaga).
     auto_sync_hours: float = 6.0
     # Empresas nuevas que se agregan solas por búsqueda al detectar su tablero ATS.
