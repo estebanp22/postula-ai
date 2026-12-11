@@ -15,9 +15,11 @@ from app.connectors.base import (
     looks_remote,
 )
 from app.db import get_db
-from app.models import Job, Profile, SourceRun, User, utcnow
+from app.models import Job, JobFit, Profile, SourceRun, User, utcnow
 from app.schemas import (
     JobDetail,
+    JobFitOut,
+    JobListItem,
     JobPage,
     ManualJobIn,
     SourceInfo,
@@ -25,6 +27,7 @@ from app.schemas import (
     SyncResultOut,
 )
 from app.security import current_user
+from app.services.fit import ensure_fits
 from app.services.ingest import sync_sources
 
 router = APIRouter(prefix="/api/jobs", tags=["vacantes"])
@@ -60,6 +63,9 @@ def search_jobs(
     spanish_first: bool = Query(True, description="Muestra primero las vacantes en español"),
     source: str = "",
     since_days: int | None = Query(None, ge=1, le=365),
+    fits: bool = Query(False, description="Solo vacantes cuyo encaje supera el umbral del perfil"),
+    min_fit: int | None = Query(None, ge=0, le=100, description="Umbral propio de encaje"),
+    sort: str = Query("", description='"encaje" ordena por encaje, de mayor a menor'),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     user: User = Depends(current_user),
@@ -80,9 +86,14 @@ def search_jobs(
         conds.append(Job.countries.has_any(array([*codes, GLOBAL], type_=String)))
     if remote is not None:
         conds.append(Job.remote.is_(remote))
+    profile = db.scalar(select(Profile).where(Profile.user_id == user.id))
     if eligible:
-        home = db.scalar(select(Profile.home_country).where(Profile.user_id == user.id)) or "CO"
-        conds.append(eligible_condition(home))
+        conds.append(eligible_condition(profile.home_country if profile else "CO"))
+    if fits or min_fit is not None or sort == "encaje":
+        ensure_fits(db, user.id)
+    if fits or min_fit is not None:
+        threshold = min_fit if min_fit is not None else (profile.match_threshold if profile else 60)
+        conds.append(JobFit.score >= threshold)
     if language:
         conds.append(Job.language == language)
     if source:
@@ -96,21 +107,33 @@ def search_jobs(
             )
         )
     where = and_(*conds) if conds else None
-    count_stmt = select(func.count(Job.id))
-    stmt = select(Job)
+    fit_join = and_(JobFit.job_id == Job.id, JobFit.user_id == user.id)
+    count_stmt = select(func.count(Job.id)).select_from(Job).outerjoin(JobFit, fit_join)
+    stmt = select(Job, JobFit).outerjoin(JobFit, fit_join)
     if where is not None:
         count_stmt = count_stmt.where(where)
         stmt = stmt.where(where)
     total = db.scalar(count_stmt) or 0
-    items = db.scalars(
-        stmt.order_by(
-            *([case((Job.language == "es", 0), else_=1)] if spanish_first else []),
-            Job.published_at.desc().nulls_last(),
-            Job.id.desc(),
-        )
+    order = []
+    if sort == "encaje":
+        order.append(JobFit.score.desc().nulls_last())
+    if spanish_first:
+        order.append(case((Job.language == "es", 0), else_=1))
+    rows = db.execute(
+        stmt.order_by(*order, Job.published_at.desc().nulls_last(), Job.id.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()
+    items = [
+        JobListItem.model_validate(job).model_copy(
+            update={
+                "fit": JobFitOut(score=fit.score, reasons=fit.reasons, missing=fit.missing)
+                if fit
+                else None
+            }
+        )
+        for job, fit in rows
+    ]
     return JobPage(items=items, total=total, page=page, page_size=page_size)
 
 

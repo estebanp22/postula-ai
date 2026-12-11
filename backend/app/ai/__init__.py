@@ -1,6 +1,7 @@
 """Capa de IA intercambiable: Ollama local por defecto, Groq opcional."""
 
 import json
+import threading
 from typing import Protocol
 
 import httpx
@@ -148,11 +149,35 @@ def _strip_fences(text: str) -> str:
     return text.strip()
 
 
+class FallbackProvider:
+    """Usa la IA local y, si no está lista (sin modelo o apagada), la de la nube."""
+
+    name = "ollama"
+
+    def __init__(self, primary: Provider, backup: Provider) -> None:
+        self.primary = primary
+        self.backup = backup
+        self.model = getattr(primary, "model", primary.name)
+
+    def chat(self, system: str, prompt: str, schema: dict) -> str:
+        try:
+            out = self.primary.chat(system, prompt, schema)
+            self.name, self.model = self.primary.name, getattr(self.primary, "model", "")
+            return out
+        except AIUnavailable:
+            out = self.backup.chat(system, prompt, schema)
+            self.name, self.model = self.backup.name, getattr(self.backup, "model", "")
+            return out
+
+
 def get_provider() -> Provider:
     """Dependencia de FastAPI; en pruebas se reemplaza con FakeProvider."""
     s = get_settings()
     if s.ai_provider == "ollama":
-        return OllamaProvider(s.ollama_url, s.ollama_model, s.ai_timeout)
+        local = OllamaProvider(s.ollama_url, s.ollama_model, s.ai_timeout)
+        if s.groq_api_key:
+            return FallbackProvider(local, GroqProvider(s.groq_api_key, s.groq_model, s.ai_timeout))
+        return local
     if s.ai_provider == "groq":
         if not s.groq_api_key:
             raise AIUnavailable("Falta POSTULA_GROQ_API_KEY para usar Groq")
@@ -165,3 +190,41 @@ def provider_or_none() -> Provider | None:
         return get_provider()
     except AIUnavailable:
         return None
+
+
+# --- Descarga del modelo local ---------------------------------------------------------------
+
+_pull_state = {"pulling": False, "error": ""}
+_pull_lock = threading.Lock()
+
+
+def pull_state() -> dict:
+    return dict(_pull_state)
+
+
+def start_model_pull(post=None) -> bool:
+    """Pide a Ollama que descargue el modelo en segundo plano. False si ya está descargando."""
+    s = get_settings()
+    with _pull_lock:
+        if _pull_state["pulling"]:
+            return False
+        _pull_state.update(pulling=True, error="")
+
+    post = post or httpx.post
+
+    def run() -> None:
+        try:
+            resp = post(
+                f"{s.ollama_url.rstrip('/')}/api/pull",
+                json={"model": s.ollama_model, "stream": False},
+                timeout=None,
+            )
+            if resp.status_code >= 400:
+                _pull_state["error"] = f"Ollama respondió {resp.status_code}: {resp.text[:200]}"
+        except httpx.HTTPError as exc:
+            _pull_state["error"] = f"No pude conectar con Ollama: {exc}"
+        finally:
+            _pull_state["pulling"] = False
+
+    threading.Thread(target=run, name="ollama-pull", daemon=True).start()
+    return True

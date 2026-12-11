@@ -236,3 +236,19 @@ class TailoredDocument(Base):
     content: Mapped[dict] = mapped_column(JSONB)
     ai_model: Mapped[str] = mapped_column(String(100), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class JobFit(Base):
+    """Encaje rápido (sin IA) de una vacante con una persona; decide qué se muestra primero."""
+
+    __tablename__ = "job_fits"
+    __table_args__ = (UniqueConstraint("user_id", "job_id", name="uq_job_fit_user_job"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), index=True)
+    score: Mapped[int] = mapped_column(Integer, index=True)
+    reasons: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    missing: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    basis: Mapped[str] = mapped_column(String(16), default="")
+    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

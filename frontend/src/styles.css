@@ -605,3 +605,33 @@ table.reqs td {
   border-radius: 6px;
   word-break: break-all;
 }
+
+/* Encaje rápido */
+.fit {
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.fit.good {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.fit.mid {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+.fit.low {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.fit-box {
+  background: var(--accent-soft);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+.fit-box ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}

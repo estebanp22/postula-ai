@@ -176,15 +176,19 @@ class AIStatus(BaseModel):
     model: str
     available: bool
     detail: str
+    can_pull: bool = False
+    pulling: bool = False
 
 
 @router.get("/ai/status", response_model=AIStatus)
 def ai_status(_: User = Depends(current_user)):
     import httpx
 
+    from app.ai import pull_state
     from app.config import get_settings
 
     s = get_settings()
+    backup = " Mientras tanto se usa Groq (nube)." if s.groq_api_key else ""
     if s.ai_provider == "off":
         return AIStatus(provider="off", model="", available=False, detail="IA apagada")
     if s.ai_provider == "groq":
@@ -199,13 +203,39 @@ def ai_status(_: User = Depends(current_user)):
         tags = httpx.get(f"{s.ollama_url.rstrip('/')}/api/tags", timeout=5).json()
     except (httpx.HTTPError, ValueError):
         return AIStatus(
-            provider="ollama", model=s.ollama_model, available=False, detail="Ollama no responde"
+            provider="ollama",
+            model=s.ollama_model,
+            available=bool(s.groq_api_key),
+            detail="Ollama no responde." + backup,
         )
     names = {m.get("name") for m in tags.get("models", [])}
     has = s.ollama_model in names or f"{s.ollama_model}:latest" in names
+    state = pull_state()
+    if has:
+        detail = "Lista"
+    elif state["pulling"]:
+        detail = "Descargando el modelo (unos 5 GB, puede tardar varios minutos)." + backup
+    else:
+        detail = (state["error"] + ". " if state["error"] else "") + (
+            "Falta descargar el modelo." + backup
+        )
     return AIStatus(
         provider="ollama",
         model=s.ollama_model,
-        available=has,
-        detail="Lista" if has else f"Falta descargar el modelo: ollama pull {s.ollama_model}",
+        available=has or bool(s.groq_api_key),
+        detail=detail,
+        can_pull=not has and not state["pulling"],
+        pulling=state["pulling"],
     )
+
+
+@router.post("/ai/pull", status_code=status.HTTP_202_ACCEPTED, response_model=AIStatus)
+def pull_model(user: User = Depends(current_user)):
+    """Descarga el modelo local en segundo plano (equivale a `ollama pull`)."""
+    from app.ai import start_model_pull
+    from app.config import get_settings
+
+    if get_settings().ai_provider != "ollama":
+        raise HTTPException(status.HTTP_409_CONFLICT, "La IA local no está activada")
+    start_model_pull()
+    return ai_status(user)

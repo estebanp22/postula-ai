@@ -96,8 +96,18 @@ class JobDetail(JobOut):
     description: str
 
 
+class JobFitOut(BaseModel):
+    score: int
+    reasons: list[str]
+    missing: list[str]
+
+
+class JobListItem(JobOut):
+    fit: JobFitOut | None = None
+
+
 class JobPage(BaseModel):
-    items: list[JobOut]
+    items: list[JobListItem]
     total: int
     page: int
     page_size: int

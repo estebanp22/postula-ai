@@ -5,6 +5,7 @@ import threading
 
 from app.config import get_settings
 from app.db import SessionLocal
+from app.services.fit import ensure_all
 from app.services.ingest import sync_sources
 
 log = logging.getLogger("postula.scheduler")
@@ -33,6 +34,7 @@ class AutoSync:
     def run_once(self) -> None:
         with SessionLocal() as db:
             results = sync_sources(db)
+            ensure_all(db)
         created = sum(r.created for r in results)
         log.info("Búsqueda automática: %s vacantes nuevas", created)
 

@@ -4,6 +4,7 @@ Remotive, Get on Board, Jobicy y Himalayas no piden clave. Jooble es opcional: p
 gratuita por país.
 """
 
+import time
 from collections.abc import Iterable
 
 import httpx
@@ -16,6 +17,7 @@ from app.connectors.base import (
     looks_remote,
     parse_epoch,
     parse_iso,
+    polite_get,
 )
 
 # Tope de palabras clave por fuente en cada búsqueda, para respetar los límites de cada API.
@@ -35,7 +37,7 @@ class RemotiveConnector:
     def search(self, client: httpx.Client, keywords: Iterable[str]) -> list[NormalizedJob]:
         seen: dict[str, NormalizedJob] = {}
         for keyword in keywords:
-            resp = client.get(self.base_url, params={"search": keyword, "limit": 100})
+            resp = polite_get(client, self.base_url, params={"search": keyword, "limit": 100})
             resp.raise_for_status()
             for item in resp.json().get("jobs", []):
                 job_id = str(item["id"])
@@ -71,11 +73,16 @@ class GetOnBoardConnector:
 
     source = "getonboard"
     base_url = "https://www.getonbrd.com/api/v0/search/jobs"
+    # Su límite es de 20 consultas cada 5 segundos por IP.
+    pause = 0.5
 
     def search(self, client: httpx.Client, keywords: Iterable[str]) -> list[NormalizedJob]:
         seen: dict[str, NormalizedJob] = {}
-        for keyword in keywords:
-            resp = client.get(
+        for i, keyword in enumerate(list(keywords)[: MAX_KEYWORDS * 2]):
+            if i and self.pause:
+                time.sleep(self.pause)
+            resp = polite_get(
+                client,
                 self.base_url,
                 params={"query": keyword, "per_page": 100, "page": 1, "expand": '["company"]'},
             )
@@ -146,7 +153,7 @@ class JobicyConnector:
     def search(self, client: httpx.Client, keywords: Iterable[str]) -> list[NormalizedJob]:
         seen: dict[str, NormalizedJob] = {}
         for tag in _tag_batches(list(keywords)[: MAX_KEYWORDS * 2]):
-            resp = client.get(self.base_url, params={"tag": tag, "count": 100})
+            resp = polite_get(client, self.base_url, params={"tag": tag, "count": 100})
             if resp.status_code == 400:  # sin resultados o etiqueta no válida
                 continue
             resp.raise_for_status()
@@ -205,7 +212,7 @@ class HimalayasConnector:
     def search(self, client: httpx.Client, keywords: Iterable[str]) -> list[NormalizedJob]:
         seen: dict[str, NormalizedJob] = {}
         for keyword in list(keywords)[:MAX_KEYWORDS]:
-            resp = client.get(self.base_url, params={"q": keyword, "page": 1})
+            resp = polite_get(client, self.base_url, params={"q": keyword, "page": 1})
             resp.raise_for_status()
             for item in resp.json().get("jobs", []):
                 job_id = str(item.get("guid") or item.get("applicationLink") or "")
