@@ -23,3 +23,6 @@
   peticiones a esos sitios. Magneto se lee por su sitemap respetando robots.txt (sin `?`).
 - La búsqueda automática (`services/scheduler.py`) se apaga en pruebas con
   `POSTULA_AUTO_SYNC_HOURS=0`.
+- Encaje rápido sin IA (`app/cv/fit.py`, guardado en `job_fits` y recalculado cuando cambia
+  `Person.basis()`): decide qué vacantes se muestran por defecto. Las conexiones a fuentes usan
+  `polite_get` (respeta 429 y Retry-After).

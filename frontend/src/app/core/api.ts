@@ -138,6 +138,10 @@ export class Api {
     return this.http.get<AIStatus>('/api/ai/status');
   }
 
+  pullModel(): Observable<AIStatus> {
+    return this.http.post<AIStatus>('/api/ai/pull', {});
+  }
+
   applications(): Observable<Application[]> {
     return this.http.get<Application[]>('/api/applications');
   }

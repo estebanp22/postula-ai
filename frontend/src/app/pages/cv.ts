@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CvAuditPanel } from '../components/cv-audit';
 import { FactsEditor } from '../components/facts-editor';
@@ -22,6 +22,9 @@ import { AIStatus, Resume } from '../core/models';
     @if (ai(); as s) {
       <p [class]="s.available ? 'notice' : 'notice warn'" role="status">
         IA {{ s.provider }}{{ s.model ? ' (' + s.model + ')' : '' }}: {{ s.detail }}
+        @if (s.can_pull) {
+          <button type="button" class="primary" (click)="pull()">Descargar modelo</button>
+        }
       </p>
     }
     @if (!baseResume()) {
@@ -34,14 +37,37 @@ import { AIStatus, Resume } from '../core/models';
     <app-cv-audit [resumeId]="baseResume()?.id ?? null" />
   `,
 })
-export class CvPage implements OnInit {
+export class CvPage implements OnInit, OnDestroy {
   private readonly api = inject(Api);
   readonly resumes = signal<Resume[]>([]);
   readonly ai = signal<AIStatus | null>(null);
   readonly baseResume = computed(() => this.resumes().find((r) => r.is_base) ?? this.resumes()[0] ?? null);
 
+  private poll: ReturnType<typeof setTimeout> | undefined;
+
   ngOnInit(): void {
     this.api.resumes().subscribe({ next: (r) => this.resumes.set(r) });
-    this.api.aiStatus().subscribe({ next: (s) => this.ai.set(s) });
+    this.refreshAi();
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.poll);
+  }
+
+  refreshAi(): void {
+    this.api.aiStatus().subscribe({
+      next: (s) => {
+        this.ai.set(s);
+        // Mientras descarga, se vuelve a consultar cada 15 s.
+        if (s.pulling) this.poll = setTimeout(() => this.refreshAi(), 15000);
+      },
+    });
+  }
+
+  pull(): void {
+    this.api.pullModel().subscribe({ next: (s) => {
+      this.ai.set(s);
+      this.poll = setTimeout(() => this.refreshAi(), 15000);
+    } });
   }
 }

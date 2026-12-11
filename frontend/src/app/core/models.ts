@@ -14,12 +14,22 @@ export interface Job {
   fetched_at: string;
 }
 
+export interface JobFit {
+  score: number;
+  reasons: string[];
+  missing: string[];
+}
+
+export interface JobListItem extends Job {
+  fit: JobFit | null;
+}
+
 export interface JobDetail extends Job {
   description: string;
 }
 
 export interface JobPage {
-  items: Job[];
+  items: JobListItem[];
   total: number;
   page: number;
   page_size: number;
@@ -30,6 +40,8 @@ export interface JobQuery {
   countries?: string;
   eligible?: boolean;
   language?: string;
+  fits?: boolean;
+  sort?: string;
   remote?: boolean | null;
   source?: string;
   since_days?: number | null;
@@ -236,6 +248,8 @@ export interface AIStatus {
   model: string;
   available: boolean;
   detail: string;
+  can_pull?: boolean;
+  pulling?: boolean;
 }
 
 export const CEFR_LEVELS: { value: CefrLevel; label: string }[] = [

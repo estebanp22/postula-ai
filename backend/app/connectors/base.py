@@ -3,6 +3,7 @@
 import hashlib
 import html
 import re
+import time
 import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -62,6 +63,28 @@ def make_client() -> httpx.Client:
         headers={"User-Agent": settings.http_user_agent, "Accept": "application/json"},
         follow_redirects=True,
     )
+
+
+def polite_get(
+    client: httpx.Client,
+    url: str,
+    params: dict | None = None,
+    retries: int = 2,
+    max_wait: float = 10.0,
+    sleep=time.sleep,
+) -> httpx.Response:
+    """GET que respeta el límite de la fuente: ante 429 espera (Retry-After) y reintenta."""
+    resp = client.get(url, params=params)
+    for attempt in range(retries):
+        if resp.status_code != 429:
+            break
+        try:
+            wait = float(resp.headers.get("Retry-After", ""))
+        except ValueError:
+            wait = 2.0 * (attempt + 1)
+        sleep(min(max(wait, 0.5), max_wait))
+        resp = client.get(url, params=params)
+    return resp
 
 
 def strip_accents(text: str) -> str:

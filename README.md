@@ -31,6 +31,15 @@ postulación con su historial. Corre completo en tu computador y no cuesta nada.
   (las de tu país y las remotas abiertas a LATAM o a todo el mundo), estén donde estén. Las
   remotas que piden vivir en otro país (p. ej. "Remote - USA") se ocultan.
 - Cada vacante lleva su idioma y **las que están en español salen primero**.
+- **Solo ves en las que encajas**: cada vacante nueva se califica sola, sin IA, contra tu CV,
+  tus hechos fijos y tus palabras clave: cargo (con sinónimos, p. ej. "BI Analyst" para
+  "analista de datos"), tecnologías que tienes y te faltan, seniority y años que piden, e inglés.
+  Un "Senior 8+ años" o un inglés muy por encima del tuyo quedan con puntaje bajo. Por defecto se
+  muestran las que pasan tu umbral (Perfil, 60 %), ordenadas por encaje y con los motivos; luego
+  puedes pedir el análisis con IA de cada una.
+- **IA local o en la nube**: si el modelo local no está descargado, en "Mi CV" hay un botón para
+  descargarlo. Con `POSTULA_GROQ_API_KEY` puesta, la app usa Groq cuando la IA local no está
+  lista; con `POSTULA_AI_PROVIDER=groq` usa siempre Groq.
 - Filtros por texto, dónde aplicar, idioma, modalidad remota y fuente.
 - Tablero de postulaciones con estados (por revisar, enviada, entrevista, oferta…) e historial.
 - **Mi CV**:

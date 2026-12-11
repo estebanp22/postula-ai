@@ -3,7 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorMessage } from '../core/api';
 import { JobMatch } from '../components/job-match';
-import { Job, JobDetail, LANGUAGE_LABELS, SOURCE_CREDITS, SOURCE_LABELS, SyncResult } from '../core/models';
+import { Job, JobDetail, JobListItem, LANGUAGE_LABELS, SOURCE_CREDITS, SOURCE_LABELS, SyncResult } from '../core/models';
 
 @Component({
   selector: 'app-jobs',
@@ -65,6 +65,10 @@ import { Job, JobDetail, LANGUAGE_LABELS, SOURCE_CREDITS, SOURCE_LABELS, SyncRes
 
     <form class="card filters" (ngSubmit)="search(1)" aria-label="Filtros">
       <input name="q" [(ngModel)]="q" placeholder="Cargo, tecnología o empresa" aria-label="Buscar" />
+      <select name="fits" [(ngModel)]="fits" aria-label="Mostrar">
+        <option value="true">Solo en las que encajo</option>
+        <option value="false">Todas</option>
+      </select>
       <select name="eligible" [(ngModel)]="eligible" aria-label="Dónde">
         <option value="true">A las que puedo aplicar</option>
         <option value="false">Todas, de cualquier país</option>
@@ -100,7 +104,12 @@ import { Job, JobDetail, LANGUAGE_LABELS, SOURCE_CREDITS, SOURCE_LABELS, SyncRes
         @for (job of jobs(); track job.id) {
           <li>
             <button type="button" class="job-item" [class.selected]="selected()?.id === job.id" (click)="open(job)">
-              <span class="job-title">{{ job.title }}</span>
+              <span class="row between">
+                <span class="job-title">{{ job.title }}</span>
+                @if (job.fit) {
+                  <span [class]="'fit ' + band(job.fit.score)" [attr.aria-label]="'Encaje ' + job.fit.score + '%'">{{ job.fit.score }}%</span>
+                }
+              </span>
               <span class="muted">{{ job.company_name }} · {{ job.location || 'Sin ubicación' }}</span>
               <span class="tags">
                 @if (job.remote) {
@@ -118,7 +127,12 @@ import { Job, JobDetail, LANGUAGE_LABELS, SOURCE_CREDITS, SOURCE_LABELS, SyncRes
           </li>
         } @empty {
           <li class="empty card">
-            No hay vacantes con esos filtros. Agrega empresas en "Empresas" y pulsa "Buscar vacantes nuevas".
+            @if (fits === 'true') {
+              Ninguna vacante pasa tu umbral de encaje. Revisa tus palabras clave y hechos fijos, baja
+              el umbral en Perfil o elige "Todas".
+            } @else {
+              No hay vacantes con esos filtros. Pulsa "Buscar vacantes nuevas".
+            }
           </li>
         }
       </ul>
@@ -136,6 +150,19 @@ import { Job, JobDetail, LANGUAGE_LABELS, SOURCE_CREDITS, SOURCE_LABELS, SyncRes
           </div>
           @if (credits[job.source]; as site) {
             <p class="muted small">Vacante vía <a [href]="site" target="_blank" rel="noopener">{{ label(job.source) }}</a>.</p>
+          }
+          @if (selectedFit(); as fit) {
+            <div class="fit-box" aria-label="Por qué encaja">
+              <strong>Encaje rápido: {{ fit.score }}%</strong>
+              <ul class="small">
+                @for (r of fit.reasons; track r) {
+                  <li>{{ r }}</li>
+                }
+              </ul>
+              @if (fit.missing.length) {
+                <p class="small muted">Te falta: {{ fit.missing.join(', ') }}</p>
+              }
+            </div>
           }
           <app-job-match [jobId]="job.id" />
           <pre class="description">{{ job.description || 'Sin descripción' }}</pre>
@@ -158,7 +185,8 @@ export class JobsPage implements OnInit {
   readonly languages = LANGUAGE_LABELS;
   readonly credits = SOURCE_CREDITS;
   readonly sourceKeys = Object.keys(SOURCE_LABELS);
-  readonly jobs = signal<Job[]>([]);
+  readonly jobs = signal<JobListItem[]>([]);
+  readonly selectedFit = signal<JobListItem['fit']>(null);
   readonly total = signal(0);
   readonly page = signal(1);
   readonly pages = signal(1);
@@ -170,6 +198,7 @@ export class JobsPage implements OnInit {
   readonly notice = signal('');
 
   q = '';
+  fits = 'true';
   eligible = 'true';
   language = '';
   remote = '';
@@ -214,6 +243,8 @@ export class JobsPage implements OnInit {
       .searchJobs({
         q: this.q,
         eligible: this.eligible === 'true',
+        fits: this.fits === 'true',
+        sort: 'encaje',
         language: this.language,
         remote: this.remote === '' ? null : this.remote === 'true',
         source: this.source,
@@ -231,7 +262,12 @@ export class JobsPage implements OnInit {
       });
   }
 
+  band(score: number): string {
+    return score >= 70 ? 'good' : score >= 45 ? 'mid' : 'low';
+  }
+
   open(job: Job): void {
+    this.selectedFit.set((job as JobListItem).fit ?? null);
     this.api.getJob(job.id).subscribe({
       next: (detail) => this.selected.set(detail),
       error: (err) => this.error.set(errorMessage(err)),
@@ -262,6 +298,7 @@ export class JobsPage implements OnInit {
         this.manual = { url: '', title: '', company_name: '', location: '', description: '', remote: false };
         this.notice.set(`Vacante "${job.title}" guardada.`);
         this.selected.set(job);
+        this.selectedFit.set(null);
         this.search(1);
       },
       error: (err) => this.error.set(errorMessage(err)),
