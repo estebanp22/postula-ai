@@ -9,6 +9,7 @@ import {
   ApplicationDetail,
   ApplicationStatus,
   Company,
+  JobAnalysis,
   JobDetail,
   JobPage,
   JobQuery,
@@ -16,6 +17,7 @@ import {
   Resume,
   SourceInfo,
   SyncResult,
+  TailoredDocuments,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -114,6 +116,22 @@ export class Api {
 
   latestAudit(resumeId: number): Observable<CvAudit | null> {
     return this.http.get<CvAudit | null>(`/api/resumes/${resumeId}/audits/latest`);
+  }
+
+  analyzeJob(jobId: number): Observable<JobAnalysis> {
+    return this.http.post<JobAnalysis>(`/api/jobs/${jobId}/analysis`, {});
+  }
+
+  latestAnalysis(jobId: number): Observable<JobAnalysis | null> {
+    return this.http.get<JobAnalysis | null>(`/api/jobs/${jobId}/analysis`);
+  }
+
+  generateDocuments(jobId: number): Observable<TailoredDocuments> {
+    return this.http.post<TailoredDocuments>(`/api/jobs/${jobId}/documents`, {});
+  }
+
+  documents(jobId: number): Observable<TailoredDocuments> {
+    return this.http.get<TailoredDocuments>(`/api/jobs/${jobId}/documents`);
   }
 
   aiStatus(): Observable<AIStatus> {

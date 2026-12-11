@@ -231,3 +231,56 @@ export const emptyFactSheet = (): FactSheet => ({
   certifications: [],
   skills: [],
 });
+
+export interface MatchRequirement {
+  text: string;
+  kind: 'obligatorio' | 'deseable';
+  category: 'habilidad' | 'idioma' | 'experiencia' | 'educacion' | 'otro';
+  status: 'cumple' | 'parcial' | 'no_cumple';
+  evidence: string;
+}
+
+export interface JobAnalysis {
+  id: number;
+  job_id: number;
+  match_pct: number;
+  requirements: MatchRequirement[];
+  strengths: string[];
+  gaps: string[];
+  language: 'es' | 'en';
+  method: 'ia' | 'palabras_clave';
+  ai_model: string;
+  ai_error: string;
+  created_at: string;
+}
+
+export interface TailoredCv {
+  language: 'es' | 'en';
+  headline: string;
+  summary: string;
+  skills: string[];
+  experiences: { company: string; title: string; start: string; end: string | null; bullets: string[] }[];
+  education: string[];
+  certifications: string[];
+  languages: string[];
+  blocked: string[];
+}
+
+export interface CoverLetter {
+  language: 'es' | 'en';
+  greeting: string;
+  paragraphs: string[];
+  closing: string;
+  blocked: string[];
+}
+
+export interface TailoredDocuments {
+  job_id: number;
+  cv: TailoredCv | null;
+  letter: CoverLetter | null;
+  cv_text: string;
+  full_name: string;
+  contact: string;
+  created_at: string | null;
+  ai_model: string;
+}

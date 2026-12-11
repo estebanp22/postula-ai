@@ -465,3 +465,122 @@ label.inline {
   padding: 8px 10px;
   border-radius: 8px;
 }
+
+/* Compatibilidad por vacante */
+.match {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+  margin: 12px 0;
+}
+.match h3 {
+  margin: 0;
+}
+.small-score {
+  font-size: 1.8rem;
+  padding: 8px 16px;
+  min-width: 90px;
+}
+table.reqs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+table.reqs th,
+table.reqs td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.tag.status.cumple {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.tag.status.parcial {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+.tag.status.no_cumple {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* Documentos adaptados: hoja tipo A4 sencilla, legible por ATS */
+.sheet {
+  background: #fff;
+  color: #111;
+  max-width: 800px;
+  margin: 16px auto;
+  padding: 40px 48px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11pt;
+  line-height: 1.4;
+}
+.sheet h3 {
+  font-size: 11pt;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #999;
+  margin: 16px 0 6px;
+  padding-bottom: 2px;
+}
+.sheet p {
+  margin: 4px 0;
+}
+.sheet ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+}
+.cv-name {
+  margin: 0;
+  font-size: 18pt;
+}
+.cv-contact,
+.cv-headline {
+  margin: 2px 0;
+}
+.cv-headline {
+  font-weight: 600;
+}
+.cv-job {
+  margin-bottom: 6px;
+}
+.closing {
+  white-space: pre-line;
+  margin-top: 16px;
+}
+.blocked summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+@media print {
+  .topbar,
+  .no-print {
+    display: none !important;
+  }
+  body,
+  .container {
+    background: #fff;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .sheet {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    break-after: page;
+  }
+  [data-print='cv'] .sheet-letter,
+  [data-print='carta'] .sheet-cv {
+    display: none;
+  }
+  @page {
+    margin: 18mm;
+  }
+}

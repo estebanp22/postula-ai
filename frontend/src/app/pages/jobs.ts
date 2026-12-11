@@ -2,11 +2,12 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorMessage } from '../core/api';
+import { JobMatch } from '../components/job-match';
 import { COUNTRIES, Job, JobDetail, SOURCE_LABELS, SyncResult } from '../core/models';
 
 @Component({
   selector: 'app-jobs',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, JobMatch],
   template: `
     <header class="page-head">
       <div>
@@ -127,6 +128,7 @@ import { COUNTRIES, Job, JobDetail, SOURCE_LABELS, SyncResult } from '../core/mo
           @if (job.source === 'remotive') {
             <p class="muted small">Vacante vía <a href="https://remotive.com" target="_blank" rel="noopener">Remotive</a>.</p>
           }
+          <app-job-match [jobId]="job.id" />
           <pre class="description">{{ job.description || 'Sin descripción' }}</pre>
         </article>
       }
