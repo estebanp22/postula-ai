@@ -1,0 +1,26 @@
+# Entorno y secretos
+.env
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Playwright
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
+
+# Sistema
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
