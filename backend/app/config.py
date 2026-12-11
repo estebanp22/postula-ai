@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     # Remotive pide no consultar su API con demasiada frecuencia.
     remotive_min_interval_hours: int = 6
 
+    # IA: "ollama" (local, predeterminado), "groq" (nube gratuita, opcional) u "off".
+    ai_provider: str = "ollama"
+    ai_timeout: float = 300.0
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen3:8b"
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-20b"
+
 
 @lru_cache
 def get_settings() -> Settings:

@@ -16,6 +16,7 @@ export const routes: Routes = [
         path: 'empresas',
         loadComponent: () => import('./pages/companies').then((m) => m.CompaniesPage),
       },
+      { path: 'cv', loadComponent: () => import('./pages/cv').then((m) => m.CvPage) },
       { path: 'perfil', loadComponent: () => import('./pages/profile').then((m) => m.ProfilePage) },
       { path: '', pathMatch: 'full', redirectTo: 'vacantes' },
     ],

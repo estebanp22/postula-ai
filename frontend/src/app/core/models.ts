@@ -150,3 +150,84 @@ export const COUNTRIES: { code: string; name: string }[] = [
   { code: 'UY', name: 'Uruguay' },
   { code: 'EC', name: 'Ecuador' },
 ];
+
+export type CefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2' | 'nativo';
+export type SkillLevel = 'basico' | 'intermedio' | 'avanzado' | 'experto';
+
+export interface FactSheet {
+  languages: { language: string; level: CefrLevel }[];
+  experiences: { company: string; title: string; start: string; end: string | null; location: string }[];
+  education: { institution: string; degree: string; field: string; end_year: number | null }[];
+  certifications: { name: string; issuer: string; year: number | null }[];
+  skills: { name: string; years: number; level: SkillLevel }[];
+  total_experience_years?: number;
+  updated_at?: string | null;
+}
+
+export interface Criterion {
+  key: string;
+  label: string;
+  weight: number;
+  score: number;
+  detail: string;
+}
+
+export interface RedFlag {
+  severity: 'alta' | 'media' | 'baja';
+  message: string;
+  fix: string;
+  excerpt: string;
+}
+
+export interface ReviewedBullet {
+  original: string;
+  action: 'dejar' | 'quitar' | 'reescribir' | 'agregar';
+  reason: string;
+  suggestion: string;
+  blocked: string[];
+}
+
+export interface CvAudit {
+  id: number;
+  resume_id: number;
+  score: number;
+  rules: {
+    score: number;
+    criteria: Criterion[];
+    red_flags: RedFlag[];
+    bullets: string[];
+    missing_keywords: string[];
+    stats: Record<string, number>;
+  };
+  ai_review: { summary: string; bullets: ReviewedBullet[]; extra_red_flags: string[] } | null;
+  ai_model: string;
+  ai_error: string;
+  created_at: string;
+}
+
+export interface AIStatus {
+  provider: string;
+  model: string;
+  available: boolean;
+  detail: string;
+}
+
+export const CEFR_LEVELS: { value: CefrLevel; label: string }[] = [
+  { value: 'A1', label: 'A1 · básico' },
+  { value: 'A2', label: 'A2 · básico' },
+  { value: 'B1', label: 'B1 · intermedio' },
+  { value: 'B2', label: 'B2 · intermedio alto' },
+  { value: 'C1', label: 'C1 · avanzado' },
+  { value: 'C2', label: 'C2 · dominio' },
+  { value: 'nativo', label: 'Nativo' },
+];
+
+export const SKILL_LEVELS: SkillLevel[] = ['basico', 'intermedio', 'avanzado', 'experto'];
+
+export const emptyFactSheet = (): FactSheet => ({
+  languages: [],
+  experiences: [],
+  education: [],
+  certifications: [],
+  skills: [],
+});

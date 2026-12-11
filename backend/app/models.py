@@ -174,3 +174,31 @@ class ApplicationEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     application: Mapped[Application] = relationship(back_populates="events")
+
+
+class FactSheetRecord(Base):
+    """Ficha de hechos fijos de una persona (ver app/cv/facts.py)."""
+
+    __tablename__ = "fact_sheets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    data: Mapped[dict] = mapped_column(JSONB, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class CvAudit(Base):
+    """Calificación de un CV: reglas, revisión con IA y el modelo usado."""
+
+    __tablename__ = "cv_audits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    resume_id: Mapped[int] = mapped_column(ForeignKey("resumes.id", ondelete="CASCADE"), index=True)
+    score: Mapped[int] = mapped_column(Integer)
+    rules: Mapped[dict] = mapped_column(JSONB)
+    ai_review: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    ai_model: Mapped[str] = mapped_column(String(100), default="")
+    ai_error: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

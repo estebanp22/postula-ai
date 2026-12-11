@@ -32,7 +32,11 @@ export default defineConfig({
         'uv run alembic downgrade base && uv run alembic upgrade head && uv run uvicorn app.main:app --port 8000',
       cwd: '../backend',
       url: 'http://localhost:8000/api/health',
-      env: { POSTULA_DATABASE_URL: databaseUrl, POSTULA_JWT_SECRET: 'e2e-secreto-de-al-menos-32-bytes!!' },
+      env: {
+        POSTULA_DATABASE_URL: databaseUrl,
+        POSTULA_JWT_SECRET: 'e2e-secreto-de-al-menos-32-bytes!!',
+        POSTULA_AI_PROVIDER: 'off',
+      },
       reuseExistingServer: false,
       timeout: 120_000,
     },
