@@ -9,6 +9,10 @@ export const routes: Routes = [
     children: [
       { path: 'vacantes', loadComponent: () => import('./pages/jobs').then((m) => m.JobsPage) },
       {
+        path: 'vacantes/:id/documentos',
+        loadComponent: () => import('./pages/documents').then((m) => m.DocumentsPage),
+      },
+      {
         path: 'postulaciones',
         loadComponent: () => import('./pages/applications').then((m) => m.ApplicationsPage),
       },

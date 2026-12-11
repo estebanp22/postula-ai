@@ -15,3 +15,6 @@
   `app.dependency_overrides[get_ai]`; nunca llames a Ollama ni a Groq de verdad.
 - Todo texto generado para el CV pasa por `app/cv/validator.validate` contra los hechos fijos y el
   CV original (nunca contra la vacante). Lo que no pase se bloquea, no se muestra.
+- CV adaptado por vacante (`app/cv/tailor.py`): los datos fijos (empresas, cargos, fechas,
+  estudios, idiomas) salen de la ficha, nunca del texto de la IA; `enforce_facts` corrige idiomas
+  y años del análisis de compatibilidad aunque la IA diga otra cosa.

@@ -202,3 +202,31 @@ class CvAudit(Base):
     ai_model: Mapped[str] = mapped_column(String(100), default="")
     ai_error: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class JobAnalysis(Base):
+    """Compatibilidad de una persona con una vacante."""
+
+    __tablename__ = "job_analyses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), index=True)
+    match_pct: Mapped[int] = mapped_column(Integer)
+    result: Mapped[dict] = mapped_column(JSONB)
+    ai_model: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class TailoredDocument(Base):
+    """CV o carta generados para una vacante concreta."""
+
+    __tablename__ = "tailored_documents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # "cv" o "carta"
+    content: Mapped[dict] = mapped_column(JSONB)
+    ai_model: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
