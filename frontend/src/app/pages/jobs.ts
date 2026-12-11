@@ -3,7 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorMessage } from '../core/api';
 import { JobMatch } from '../components/job-match';
-import { COUNTRIES, Job, JobDetail, SOURCE_LABELS, SyncResult } from '../core/models';
+import { Job, JobDetail, LANGUAGE_LABELS, SOURCE_CREDITS, SOURCE_LABELS, SyncResult } from '../core/models';
 
 @Component({
   selector: 'app-jobs',
@@ -32,6 +32,9 @@ import { COUNTRIES, Job, JobDetail, SOURCE_LABELS, SyncResult } from '../core/mo
                 <span class="muted">{{ r.skipped }}</span>
               } @else {
                 {{ r.created }} nuevas, {{ r.updated }} actualizadas, {{ r.duplicates }} duplicadas
+                @if (r.companies_added) {
+                  · {{ r.companies_added }} empresas agregadas solas
+                }
                 @if (r.errors.length) {
                   <span class="error">· {{ r.errors.length }} con error</span>
                 }
@@ -62,11 +65,14 @@ import { COUNTRIES, Job, JobDetail, SOURCE_LABELS, SyncResult } from '../core/mo
 
     <form class="card filters" (ngSubmit)="search(1)" aria-label="Filtros">
       <input name="q" [(ngModel)]="q" placeholder="Cargo, tecnología o empresa" aria-label="Buscar" />
-      <select name="country" [(ngModel)]="country" aria-label="País">
-        <option value="">Todos los países</option>
-        @for (c of countries; track c.code) {
-          <option [value]="c.code">{{ c.name }}</option>
-        }
+      <select name="eligible" [(ngModel)]="eligible" aria-label="Dónde">
+        <option value="true">A las que puedo aplicar</option>
+        <option value="false">Todas, de cualquier país</option>
+      </select>
+      <select name="language" [(ngModel)]="language" aria-label="Idioma">
+        <option value="">Español primero</option>
+        <option value="es">Solo en español</option>
+        <option value="en">Solo en inglés</option>
       </select>
       <select name="remote" [(ngModel)]="remote" aria-label="Modalidad">
         <option value="">Cualquier modalidad</option>
@@ -100,6 +106,9 @@ import { COUNTRIES, Job, JobDetail, SOURCE_LABELS, SyncResult } from '../core/mo
                 @if (job.remote) {
                   <span class="tag ok">Remoto</span>
                 }
+                @if (job.language && job.language !== 'es') {
+                  <span class="tag">{{ languages[job.language] ?? job.language }}</span>
+                }
                 <span class="tag">{{ label(job.source) }}</span>
                 @if (job.published_at) {
                   <span class="tag">{{ job.published_at | date: 'd MMM' }}</span>
@@ -125,8 +134,8 @@ import { COUNTRIES, Job, JobDetail, SOURCE_LABELS, SyncResult } from '../core/mo
             <button type="button" class="primary" (click)="track(job)">Guardar en postulaciones</button>
             <a class="button" [href]="job.url" target="_blank" rel="noopener">Ver oferta original</a>
           </div>
-          @if (job.source === 'remotive') {
-            <p class="muted small">Vacante vía <a href="https://remotive.com" target="_blank" rel="noopener">Remotive</a>.</p>
+          @if (credits[job.source]; as site) {
+            <p class="muted small">Vacante vía <a [href]="site" target="_blank" rel="noopener">{{ label(job.source) }}</a>.</p>
           }
           <app-job-match [jobId]="job.id" />
           <pre class="description">{{ job.description || 'Sin descripción' }}</pre>
@@ -146,7 +155,8 @@ import { COUNTRIES, Job, JobDetail, SOURCE_LABELS, SyncResult } from '../core/mo
 export class JobsPage implements OnInit {
   private readonly api = inject(Api);
 
-  readonly countries = COUNTRIES;
+  readonly languages = LANGUAGE_LABELS;
+  readonly credits = SOURCE_CREDITS;
   readonly sourceKeys = Object.keys(SOURCE_LABELS);
   readonly jobs = signal<Job[]>([]);
   readonly total = signal(0);
@@ -160,13 +170,37 @@ export class JobsPage implements OnInit {
   readonly notice = signal('');
 
   q = '';
-  country = '';
+  eligible = 'true';
+  language = '';
   remote = '';
   source = '';
   manual = { url: '', title: '', company_name: '', location: '', description: '', remote: false };
 
   ngOnInit(): void {
+    this.importFromHash();
     this.search(1);
+  }
+
+  /** Datos que deja el botón "Guardar en Postula" del navegador en #importar=… */
+  importFromHash(): void {
+    const hash = window.location.hash;
+    if (!hash.startsWith('#importar=')) return;
+    try {
+      const data = JSON.parse(decodeURIComponent(hash.slice('#importar='.length)));
+      this.manual = {
+        url: String(data.url ?? ''),
+        title: String(data.title ?? '').slice(0, 300),
+        company_name: String(data.company ?? '').slice(0, 200),
+        location: String(data.location ?? '').slice(0, 300),
+        description: String(data.description ?? ''),
+        remote: /remot|remote/i.test(`${data.location ?? ''} ${data.title ?? ''}`),
+      };
+      this.showManual.set(true);
+      this.notice.set('Revisa los datos de la oferta y pulsa "Guardar vacante".');
+    } catch {
+      this.error.set('No se pudieron leer los datos de la oferta.');
+    }
+    history.replaceState(null, '', window.location.pathname);
   }
 
   label(source: string): string {
@@ -179,7 +213,8 @@ export class JobsPage implements OnInit {
     this.api
       .searchJobs({
         q: this.q,
-        countries: this.country,
+        eligible: this.eligible === 'true',
+        language: this.language,
         remote: this.remote === '' ? null : this.remote === 'true',
         source: this.source,
         page,

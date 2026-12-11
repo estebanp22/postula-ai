@@ -4,6 +4,7 @@ os.environ.setdefault(
     "POSTULA_DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/postula_test"
 )
 os.environ.setdefault("POSTULA_JWT_SECRET", "secreto-de-pruebas-con-32-bytes-minimo")
+os.environ.setdefault("POSTULA_AUTO_SYNC_HOURS", "0")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

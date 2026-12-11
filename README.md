@@ -10,18 +10,28 @@ postulación con su historial. Corre completo en tu computador y no cuesta nada.
 ## Qué hace hoy
 
 - Cuentas de usuario: cada persona tiene su perfil y sus postulaciones.
-- Perfil con palabras clave, países objetivo, habilidades y carga del CV en PDF (se extrae el texto).
-- Búsqueda de vacantes en 6 fuentes, sin duplicados entre ellas:
+- Perfil con palabras clave, país desde donde aplicas, habilidades y carga del CV en PDF.
+- **Búsqueda automática**: cada 6 h (configurable) la app busca sola con tus palabras clave, sin
+  que tengas que agregar empresas, y no repite vacantes entre fuentes:
 
   | Fuente | Cómo se consulta |
   | --- | --- |
-  | Greenhouse, Lever, Ashby, Workable | Por empresa: pegas la URL de su página de empleos en "Empresas" |
-  | Remotive | Por tus palabras clave (como mucho cada 6 h, según sus términos) |
-  | Get on Board | Por tus palabras clave |
+  | Get on Board, Remotive, Jobicy, Himalayas | API pública por palabras clave, sin registro |
+  | Jooble (opcional) | API gratuita con una clave por país (Colombia, España, Argentina…) |
+  | Magneto | Su sitemap de vacantes; se abren solo las que coinciden, como mucho 40 cada 12 h |
+  | Greenhouse, Lever, Ashby, Workable | Por empresa. Las empresas **se agregan solas** cuando una vacante encontrada lleva a su tablero; también puedes pegar una a mano |
+  | LinkedIn, Indeed, Computrabajo | **Alertas por correo**: la app lee la etiqueta de Gmail donde tu filtro guarda las alertas |
 
-- "Pegar vacante" para LinkedIn, Indeed, Computrabajo, elempleo o InfoJobs: la app **nunca**
-  visita esos sitios porque sus términos prohíben automatizarlos.
-- Filtros por texto, país, modalidad remota y fuente.
+- La app **nunca** entra a LinkedIn, Indeed, Computrabajo, elempleo ni InfoJobs: sus términos
+  prohíben automatizarlos y bloquean la cuenta. Sus vacantes llegan por tus alertas de correo o
+  con el botón **"Guardar en Postula"** (un marcador del navegador que guarda en un clic la
+  oferta que tienes abierta). La página **Fuentes** trae los enlaces para crear las alertas, el
+  filtro de Gmail listo para copiar y el botón.
+- Sin filtro por países: por defecto ves las vacantes **a las que puedes aplicar** desde tu país
+  (las de tu país y las remotas abiertas a LATAM o a todo el mundo), estén donde estén. Las
+  remotas que piden vivir en otro país (p. ej. "Remote - USA") se ocultan.
+- Cada vacante lleva su idioma y **las que están en español salen primero**.
+- Filtros por texto, dónde aplicar, idioma, modalidad remota y fuente.
 - Tablero de postulaciones con estados (por revisar, enviada, entrevista, oferta…) e historial.
 - **Mi CV**:
   - *Hechos fijos*: idiomas con nivel MCER, empleos con fechas, estudios, certificaciones y años
@@ -85,14 +95,16 @@ Sin IA, la calificación por reglas sigue funcionando.
 
 ### Primeros pasos en la app
 
-1. **Perfil**: escribe palabras clave como `analista de datos, python, power bi`, marca los países
-   y sube tu CV en PDF.
-2. **Empresas**: pega la página de empleos de empresas que te interesen, por ejemplo
-   `https://jobs.lever.co/empresa` o `https://boards.greenhouse.io/empresa`.
-3. **Vacantes**: pulsa "Buscar vacantes nuevas", filtra y guarda las que te interesen.
-4. **Mi CV**: registra tus hechos fijos y pulsa "Calificar mi CV".
-5. **Vacante**: ábrela, pulsa "Analizar compatibilidad" y luego "CV y carta para esta vacante".
-6. **Postulaciones**: mueve cada una de estado a medida que avanzas.
+1. **Perfil**: escribe palabras clave como `analista de datos, python, power bi`, elige el país
+   desde donde aplicas y sube tu CV en PDF.
+2. **Empresas** (opcional): se agregan solas; pega una a mano solo si quieres vigilarla.
+3. **Fuentes**: crea las alertas de LinkedIn, Indeed y Computrabajo, el filtro de Gmail y
+   arrastra el botón "Guardar en Postula" a tu barra de marcadores. Si quieres Jooble, pide sus
+   claves. Configura el correo y Jooble en `.env` (ver `.env.example`).
+4. **Vacantes**: la búsqueda corre sola; "Buscar vacantes nuevas" la lanza en el momento.
+5. **Mi CV**: registra tus hechos fijos y pulsa "Calificar mi CV".
+6. **Vacante**: ábrela, pulsa "Analizar compatibilidad" y luego "CV y carta para esta vacante".
+7. **Postulaciones**: mueve cada una de estado a medida que avanzas.
 
 ## Desarrollo
 

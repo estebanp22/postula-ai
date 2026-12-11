@@ -2,14 +2,20 @@ from datetime import timedelta
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import String, and_, func, or_, select
+from sqlalchemy import String, and_, case, func, or_, select
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.orm import Session
 
 from app.connectors import COMPANY_CONNECTORS, SEARCH_CONNECTORS
-from app.connectors.base import GLOBAL, dedupe_hash, detect_countries, looks_remote
+from app.connectors.base import (
+    GLOBAL,
+    dedupe_hash,
+    detect_countries,
+    detect_language,
+    looks_remote,
+)
 from app.db import get_db
-from app.models import Job, SourceRun, User, utcnow
+from app.models import Job, Profile, SourceRun, User, utcnow
 from app.schemas import (
     JobDetail,
     JobPage,
@@ -24,16 +30,39 @@ from app.services.ingest import sync_sources
 router = APIRouter(prefix="/api/jobs", tags=["vacantes"])
 
 
+def eligible_condition(home: str):
+    """Vacantes a las que se puede aplicar desde `home`: en ese país o remotas abiertas a él.
+
+    Una vacante remota sin país indicado cuenta como posible; si su ubicación nombra otro país
+    (p. ej. "Remote - USA" o "Madrid"), no.
+    """
+    return or_(
+        Job.countries.has_any(array([home.upper()], type_=String)),
+        and_(
+            Job.remote.is_(True),
+            or_(
+                Job.countries.has_any(array([GLOBAL], type_=String)),
+                func.jsonb_array_length(Job.countries) == 0,
+            ),
+        ),
+    )
+
+
 @router.get("", response_model=JobPage)
 def search_jobs(
     q: str = "",
     countries: str = Query("", description="Códigos ISO separados por coma, p. ej. CO,ES"),
     remote: bool | None = None,
+    eligible: bool = Query(
+        False, description="Solo vacantes a las que puedes aplicar desde tu país (ver perfil)"
+    ),
+    language: str = Query("", description='Idioma de la vacante: "es", "en" o "pt"'),
+    spanish_first: bool = Query(True, description="Muestra primero las vacantes en español"),
     source: str = "",
     since_days: int | None = Query(None, ge=1, le=365),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    _: User = Depends(current_user),
+    user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> JobPage:
     conds = []
@@ -51,6 +80,11 @@ def search_jobs(
         conds.append(Job.countries.has_any(array([*codes, GLOBAL], type_=String)))
     if remote is not None:
         conds.append(Job.remote.is_(remote))
+    if eligible:
+        home = db.scalar(select(Profile.home_country).where(Profile.user_id == user.id)) or "CO"
+        conds.append(eligible_condition(home))
+    if language:
+        conds.append(Job.language == language)
     if source:
         conds.append(Job.source == source)
     if since_days:
@@ -69,7 +103,11 @@ def search_jobs(
         stmt = stmt.where(where)
     total = db.scalar(count_stmt) or 0
     items = db.scalars(
-        stmt.order_by(Job.published_at.desc().nulls_last(), Job.id.desc())
+        stmt.order_by(
+            *([case((Job.language == "es", 0), else_=1)] if spanish_first else []),
+            Job.published_at.desc().nulls_last(),
+            Job.id.desc(),
+        )
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()
@@ -135,6 +173,7 @@ def add_manual_job(
         location=body.location.strip() or host,
         countries=detect_countries(body.location),
         remote=body.remote or looks_remote(body.location, body.title),
+        language=detect_language(body.title, body.description),
         url=url,
         apply_url=url,
         dedupe_hash=dedupe_hash(body.company_name, body.title),

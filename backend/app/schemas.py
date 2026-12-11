@@ -35,6 +35,7 @@ class ProfileIn(BaseModel):
     languages: list[str] = []
     search_keywords: list[str] = []
     target_countries: list[str] = []
+    home_country: str = Field("CO", pattern=r"^[A-Za-z]{2}$")
     remote_only: bool = True
     min_salary_usd: int | None = Field(None, ge=0)
     match_threshold: int = Field(60, ge=0, le=100)
@@ -66,6 +67,7 @@ class CompanyOut(ORM):
     ats: str
     slug: str
     watch: bool
+    auto: bool = False
 
 
 class CompanyPatch(BaseModel):
@@ -81,6 +83,7 @@ class JobOut(ORM):
     title: str
     location: str
     countries: list[str]
+    language: str = ""
     remote: bool
     salary: str
     url: str
@@ -123,6 +126,7 @@ class SyncResultOut(BaseModel):
     duplicates: int
     errors: list[str]
     skipped: str
+    companies_added: int = 0
 
 
 class SourceInfo(BaseModel):

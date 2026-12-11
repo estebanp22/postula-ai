@@ -36,6 +36,7 @@ export default defineConfig({
         POSTULA_DATABASE_URL: databaseUrl,
         POSTULA_JWT_SECRET: 'e2e-secreto-de-al-menos-32-bytes!!',
         POSTULA_AI_PROVIDER: 'off',
+        POSTULA_AUTO_SYNC_HOURS: '0',
       },
       reuseExistingServer: false,
       timeout: 120_000,

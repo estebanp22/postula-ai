@@ -8,14 +8,31 @@ from app.connectors.ats import (
     WorkableConnector,
 )
 from app.connectors.base import CompanyConnector, NormalizedJob, SearchConnector
-from app.connectors.boards import GetOnBoardConnector, RemotiveConnector
+from app.connectors.boards import (
+    GetOnBoardConnector,
+    HimalayasConnector,
+    JobicyConnector,
+    JoobleConnector,
+    RemotiveConnector,
+)
+from app.connectors.magneto import MagnetoConnector
+from app.connectors.mail_alerts import MailAlertsConnector
 
 COMPANY_CONNECTORS: dict[str, CompanyConnector] = {
     c.source: c
     for c in (GreenhouseConnector(), LeverConnector(), AshbyConnector(), WorkableConnector())
 }
 SEARCH_CONNECTORS: dict[str, SearchConnector] = {
-    c.source: c for c in (RemotiveConnector(), GetOnBoardConnector())
+    c.source: c
+    for c in (
+        GetOnBoardConnector(),
+        RemotiveConnector(),
+        JobicyConnector(),
+        HimalayasConnector(),
+        JoobleConnector(),
+        MagnetoConnector(),
+        MailAlertsConnector(),
+    )
 }
 ALL_SOURCES = [*COMPANY_CONNECTORS, *SEARCH_CONNECTORS]
 

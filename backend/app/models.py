@@ -61,6 +61,8 @@ class Profile(Base):
     languages: Mapped[list[str]] = mapped_column(JSONB, default=list)
     search_keywords: Mapped[list[str]] = mapped_column(JSONB, default=list)
     target_countries: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    # País desde el que la persona aplica: define a qué vacantes puede postularse.
+    home_country: Mapped[str] = mapped_column(String(2), default="CO", server_default="CO")
     remote_only: Mapped[bool] = mapped_column(Boolean, default=True)
     min_salary_usd: Mapped[int | None] = mapped_column(Integer, nullable=True)
     match_threshold: Mapped[int] = mapped_column(Integer, default=60)
@@ -95,6 +97,8 @@ class Company(Base):
     ats: Mapped[str] = mapped_column(String(30))
     slug: Mapped[str] = mapped_column(String(200))
     watch: Mapped[bool] = mapped_column(Boolean, default=True)
+    # True si la app la agregó sola al encontrar una vacante suya en una bolsa de empleo.
+    auto: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -113,6 +117,8 @@ class Job(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     location: Mapped[str] = mapped_column(String(300), default="")
     countries: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    # Idioma de la vacante: "es", "en", "pt" o "" si no se pudo detectar.
+    language: Mapped[str] = mapped_column(String(5), default="", server_default="", index=True)
     remote: Mapped[bool] = mapped_column(Boolean, default=False)
     salary: Mapped[str] = mapped_column(String(200), default="")
     url: Mapped[str] = mapped_column(String(1000))

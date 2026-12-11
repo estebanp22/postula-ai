@@ -28,9 +28,12 @@ class NormalizedJob:
     salary: str = ""
     apply_url: str = ""
     published_at: datetime | None = None
+    language: str = ""
 
     @property
     def dedupe_hash(self) -> str:
+        if not self.company_name.strip():  # sin empresa no se puede comparar entre fuentes
+            return dedupe_hash(f"{self.source}:{self.external_id}", self.title)
         return dedupe_hash(self.company_name, self.title)
 
 
@@ -111,6 +114,8 @@ LATAM_WORDS = ("latam", "latin america", "latinoamerica", "south america", "amer
 LATAM_CODES = ["CO", "AR", "CL", "PE", "MX", "UY", "EC"]
 GLOBAL_WORDS = ("worldwide", "anywhere", "global", "cualquier lugar")
 GLOBAL = "GLOBAL"
+# Ubicación conocida que no es ninguno de los países de arriba (p. ej. "Remote - USA").
+OTHER = "OTRO"
 REMOTE_WORDS = ("remote", "remoto", "remota", "teletrabajo", "anywhere", "work from home")
 
 
@@ -132,6 +137,35 @@ def detect_countries(*texts: str | None) -> list[str]:
 def looks_remote(*texts: str | None) -> bool:
     blob = " " + normalize_key(" ".join(t for t in texts if t), drop_parens=False) + " "
     return any(f" {w} " in blob for w in REMOTE_WORDS)
+
+
+_ES_WORDS = {"de", "la", "el", "en", "con", "para", "los", "las", "experiencia", "requisitos"}
+_ES_WORDS |= {"que", "del", "una", "buscamos", "conocimientos", "trabajo", "equipo", "y"}
+_EN_WORDS = {"the", "and", "with", "for", "you", "experience", "requirements", "our", "will"}
+_EN_WORDS |= {"of", "to", "we", "are", "team", "work", "skills", "your"}
+_PT_ONLY = {
+    "voce",
+    "nao",
+    "vaga",
+    "conhecimento",
+    "trabalhar",
+    "voces",
+    "oportunidade",
+    "desenvolvedor",
+}
+
+
+def detect_language(*texts: str | None) -> str:
+    """Idioma aproximado de una vacante: "es", "en" o "pt" ("" si no hay texto)."""
+    words = normalize_key(" ".join(t for t in texts if t)[:5000]).split()
+    if not words:
+        return ""
+    es = sum(w in _ES_WORDS for w in words)
+    en = sum(w in _EN_WORDS for w in words)
+    pt = sum(w in _PT_ONLY for w in words)
+    if pt >= 2 and pt * 2 > es:
+        return "pt"
+    return "en" if en > es else "es"
 
 
 def parse_iso(value: str | None) -> datetime | None:

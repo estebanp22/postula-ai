@@ -31,6 +31,11 @@ services:
       POSTULA_OLLAMA_URL: http://ollama:11434
       POSTULA_OLLAMA_MODEL: ${POSTULA_OLLAMA_MODEL:-qwen3:8b}
       POSTULA_GROQ_API_KEY: ${POSTULA_GROQ_API_KEY:-}
+      POSTULA_AUTO_SYNC_HOURS: ${POSTULA_AUTO_SYNC_HOURS:-6}
+      POSTULA_JOOBLE_KEYS: ${POSTULA_JOOBLE_KEYS:-{}}
+      POSTULA_IMAP_USER: ${POSTULA_IMAP_USER:-}
+      POSTULA_IMAP_PASSWORD: ${POSTULA_IMAP_PASSWORD:-}
+      POSTULA_IMAP_LABEL: ${POSTULA_IMAP_LABEL:-Postula/Alertas}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 10s

@@ -15,7 +15,7 @@ test('registro, vacante pegada y seguimiento de la postulación', async ({ page 
   await expect(page.getByRole('heading', { name: 'Tu perfil' })).toBeVisible();
   await page.getByLabel('Titular').fill('Analista de datos');
   await page.getByLabel('Palabras clave de búsqueda (separadas por coma)').fill('analista de datos, python');
-  await page.getByRole('checkbox', { name: 'Colombia' }).check();
+  await page.getByLabel('País desde donde aplicas').selectOption('CO');
   await page.getByRole('button', { name: 'Guardar perfil' }).click();
   await expect(page.getByRole('status')).toHaveText('Perfil guardado.');
 
@@ -31,9 +31,9 @@ test('registro, vacante pegada y seguimiento de la postulación', async ({ page 
   await form.getByRole('button', { name: 'Guardar vacante' }).click();
   await expect(page.getByRole('status')).toContainText('Analista de Datos Jr');
 
-  // La encuentra filtrando por país.
+  // La encuentra entre las vacantes a las que puede aplicar desde Colombia.
   await page.getByLabel('Buscar').fill('Power BI');
-  await page.getByLabel('País').selectOption('CO');
+  await page.getByLabel('Dónde').selectOption('true');
   await page.getByRole('button', { name: 'Filtrar' }).click();
   const results = page.getByRole('list', { name: 'Resultados' });
   await expect(results.getByRole('button', { name: /Analista de Datos Jr/ })).toBeVisible();

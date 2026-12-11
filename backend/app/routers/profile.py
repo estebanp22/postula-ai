@@ -50,6 +50,7 @@ def put_profile(
     for key in ("skills", "languages", "search_keywords"):
         data[key] = _clean_list(data[key])
     data["target_countries"] = [c.upper() for c in _clean_list(data["target_countries"])]
+    data["home_country"] = data["home_country"].upper()
     for key, value in data.items():
         setattr(profile, key, value)
     db.commit()
