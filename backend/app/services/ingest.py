@@ -154,6 +154,7 @@ def sync_sources(
     min_hours = {
         "remotive": settings.remotive_min_interval_hours,
         "jooble": settings.jooble_min_interval_hours,
+        "magneto": settings.magneto_min_interval_hours,
     }
     # Primero las bolsas de empleo: descubren empresas que luego se leen en su ATS.
     ordered = [s for s in wanted if s not in COMPANY_CONNECTORS] + [
@@ -169,6 +170,8 @@ def sync_sources(
                 hours = min_hours.get(source, 0)
                 if source == "jooble" and not settings.jooble_keys:
                     result.skipped = "Opcional: agrega una clave gratuita de Jooble para usarla"
+                elif source == "correo" and not (settings.imap_user and settings.imap_password):
+                    result.skipped = "Opcional: configura tu correo para leer las alertas"
                 elif hours and not force and _recent_success(db, source, hours):
                     result.skipped = f"Consultada hace menos de {hours} h"
                 else:

@@ -15,6 +15,8 @@ from app.connectors.boards import (
     JoobleConnector,
     RemotiveConnector,
 )
+from app.connectors.magneto import MagnetoConnector
+from app.connectors.mail_alerts import MailAlertsConnector
 
 COMPANY_CONNECTORS: dict[str, CompanyConnector] = {
     c.source: c
@@ -28,6 +30,8 @@ SEARCH_CONNECTORS: dict[str, SearchConnector] = {
         JobicyConnector(),
         HimalayasConnector(),
         JoobleConnector(),
+        MagnetoConnector(),
+        MailAlertsConnector(),
     )
 }
 ALL_SOURCES = [*COMPANY_CONNECTORS, *SEARCH_CONNECTORS]

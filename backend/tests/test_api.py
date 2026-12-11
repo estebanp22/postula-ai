@@ -190,6 +190,8 @@ def test_sources_listing(client, auth):
         "jobicy",
         "himalayas",
         "jooble",
+        "magneto",
+        "correo",
     }
 
 

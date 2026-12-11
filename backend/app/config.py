@@ -24,6 +24,16 @@ class Settings(BaseSettings):
     # Jooble (opcional): claves gratuitas por país, p. ej. {"co": "clave", "es": "clave"}.
     jooble_keys: dict[str, str] = {}
     jooble_min_interval_hours: int = 12
+    # Magneto no tiene API: se lee su sitemap y pocas páginas, como mucho cada 12 h.
+    magneto_min_interval_hours: int = 12
+    # Alertas por correo (LinkedIn, Indeed, Computrabajo): lectura por IMAP de una etiqueta.
+    # En Gmail se usa una contraseña de aplicación, nunca la contraseña normal.
+    imap_host: str = "imap.gmail.com"
+    imap_user: str = ""
+    imap_password: str = ""
+    imap_label: str = "Postula/Alertas"
+    imap_days: int = 14
+    imap_max_messages: int = 200
 
     # IA: "ollama" (local, predeterminado), "groq" (nube gratuita, opcional) u "off".
     ai_provider: str = "ollama"

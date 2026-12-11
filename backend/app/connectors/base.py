@@ -32,6 +32,8 @@ class NormalizedJob:
 
     @property
     def dedupe_hash(self) -> str:
+        if not self.company_name.strip():  # sin empresa no se puede comparar entre fuentes
+            return dedupe_hash(f"{self.source}:{self.external_id}", self.title)
         return dedupe_hash(self.company_name, self.title)
 
 
