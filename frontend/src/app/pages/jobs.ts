@@ -1,0 +1,242 @@
+import { DatePipe } from '@angular/common';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Api, errorMessage } from '../core/api';
+import { COUNTRIES, Job, JobDetail, SOURCE_LABELS, SyncResult } from '../core/models';
+
+@Component({
+  selector: 'app-jobs',
+  imports: [FormsModule, DatePipe],
+  template: `
+    <header class="page-head">
+      <div>
+        <h1>Vacantes</h1>
+        <p class="muted">{{ total() }} vacantes encontradas</p>
+      </div>
+      <div class="row">
+        <button type="button" (click)="showManual.set(!showManual())">Pegar vacante</button>
+        <button type="button" class="primary" (click)="sync()" [disabled]="syncing()">
+          {{ syncing() ? 'Buscando en las fuentes…' : 'Buscar vacantes nuevas' }}
+        </button>
+      </div>
+    </header>
+
+    @if (syncResults().length) {
+      <section class="card sync-results" aria-label="Resultado de la búsqueda">
+        <ul>
+          @for (r of syncResults(); track r.source) {
+            <li>
+              <strong>{{ label(r.source) }}:</strong>
+              @if (r.skipped) {
+                <span class="muted">{{ r.skipped }}</span>
+              } @else {
+                {{ r.created }} nuevas, {{ r.updated }} actualizadas, {{ r.duplicates }} duplicadas
+                @if (r.errors.length) {
+                  <span class="error">· {{ r.errors.length }} con error</span>
+                }
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (showManual()) {
+      <form class="card stack" (ngSubmit)="addManual()" aria-label="Pegar vacante">
+        <p class="muted">
+          Para LinkedIn, Indeed, Computrabajo y similares: copia los datos de la vacante. La app no
+          visita esos sitios.
+        </p>
+        <div class="grid-2">
+          <label>Enlace <input name="murl" type="url" [(ngModel)]="manual.url" required /></label>
+          <label>Cargo <input name="mtitle" [(ngModel)]="manual.title" required /></label>
+          <label>Empresa <input name="mcompany" [(ngModel)]="manual.company_name" required /></label>
+          <label>Ubicación <input name="mloc" [(ngModel)]="manual.location" /></label>
+        </div>
+        <label>Descripción <textarea name="mdesc" rows="5" [(ngModel)]="manual.description"></textarea></label>
+        <label class="check"><input type="checkbox" name="mremote" [(ngModel)]="manual.remote" /> Remoto</label>
+        <div class="row"><button class="primary" type="submit">Guardar vacante</button></div>
+      </form>
+    }
+
+    <form class="card filters" (ngSubmit)="search(1)" aria-label="Filtros">
+      <input name="q" [(ngModel)]="q" placeholder="Cargo, tecnología o empresa" aria-label="Buscar" />
+      <select name="country" [(ngModel)]="country" aria-label="País">
+        <option value="">Todos los países</option>
+        @for (c of countries; track c.code) {
+          <option [value]="c.code">{{ c.name }}</option>
+        }
+      </select>
+      <select name="remote" [(ngModel)]="remote" aria-label="Modalidad">
+        <option value="">Cualquier modalidad</option>
+        <option value="true">Remoto</option>
+        <option value="false">Presencial o híbrido</option>
+      </select>
+      <select name="source" [(ngModel)]="source" aria-label="Fuente">
+        <option value="">Todas las fuentes</option>
+        @for (s of sourceKeys; track s) {
+          <option [value]="s">{{ label(s) }}</option>
+        }
+      </select>
+      <button type="submit" class="primary">Filtrar</button>
+    </form>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    @if (notice()) {
+      <p class="notice" role="status">{{ notice() }}</p>
+    }
+
+    <div class="split">
+      <ul class="job-list" aria-label="Resultados">
+        @for (job of jobs(); track job.id) {
+          <li>
+            <button type="button" class="job-item" [class.selected]="selected()?.id === job.id" (click)="open(job)">
+              <span class="job-title">{{ job.title }}</span>
+              <span class="muted">{{ job.company_name }} · {{ job.location || 'Sin ubicación' }}</span>
+              <span class="tags">
+                @if (job.remote) {
+                  <span class="tag ok">Remoto</span>
+                }
+                <span class="tag">{{ label(job.source) }}</span>
+                @if (job.published_at) {
+                  <span class="tag">{{ job.published_at | date: 'd MMM' }}</span>
+                }
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="empty card">
+            No hay vacantes con esos filtros. Agrega empresas en "Empresas" y pulsa "Buscar vacantes nuevas".
+          </li>
+        }
+      </ul>
+
+      @if (selected(); as job) {
+        <article class="card detail" aria-label="Detalle de la vacante">
+          <h2>{{ job.title }}</h2>
+          <p class="muted">{{ job.company_name }} · {{ job.location }}</p>
+          @if (job.salary) {
+            <p><strong>Salario:</strong> {{ job.salary }}</p>
+          }
+          <div class="row">
+            <button type="button" class="primary" (click)="track(job)">Guardar en postulaciones</button>
+            <a class="button" [href]="job.url" target="_blank" rel="noopener">Ver oferta original</a>
+          </div>
+          @if (job.source === 'remotive') {
+            <p class="muted small">Vacante vía <a href="https://remotive.com" target="_blank" rel="noopener">Remotive</a>.</p>
+          }
+          <pre class="description">{{ job.description || 'Sin descripción' }}</pre>
+        </article>
+      }
+    </div>
+
+    @if (pages() > 1) {
+      <nav class="pager" aria-label="Paginación">
+        <button type="button" (click)="search(page() - 1)" [disabled]="page() <= 1">Anterior</button>
+        <span>Página {{ page() }} de {{ pages() }}</span>
+        <button type="button" (click)="search(page() + 1)" [disabled]="page() >= pages()">Siguiente</button>
+      </nav>
+    }
+  `,
+})
+export class JobsPage implements OnInit {
+  private readonly api = inject(Api);
+
+  readonly countries = COUNTRIES;
+  readonly sourceKeys = Object.keys(SOURCE_LABELS);
+  readonly jobs = signal<Job[]>([]);
+  readonly total = signal(0);
+  readonly page = signal(1);
+  readonly pages = signal(1);
+  readonly selected = signal<JobDetail | null>(null);
+  readonly syncing = signal(false);
+  readonly syncResults = signal<SyncResult[]>([]);
+  readonly showManual = signal(false);
+  readonly error = signal('');
+  readonly notice = signal('');
+
+  q = '';
+  country = '';
+  remote = '';
+  source = '';
+  manual = { url: '', title: '', company_name: '', location: '', description: '', remote: false };
+
+  ngOnInit(): void {
+    this.search(1);
+  }
+
+  label(source: string): string {
+    return SOURCE_LABELS[source] ?? source;
+  }
+
+  search(page: number): void {
+    this.error.set('');
+    const pageSize = 20;
+    this.api
+      .searchJobs({
+        q: this.q,
+        countries: this.country,
+        remote: this.remote === '' ? null : this.remote === 'true',
+        source: this.source,
+        page,
+        page_size: pageSize,
+      })
+      .subscribe({
+        next: (res) => {
+          this.jobs.set(res.items);
+          this.total.set(res.total);
+          this.page.set(res.page);
+          this.pages.set(Math.max(1, Math.ceil(res.total / pageSize)));
+        },
+        error: (err) => this.error.set(errorMessage(err)),
+      });
+  }
+
+  open(job: Job): void {
+    this.api.getJob(job.id).subscribe({
+      next: (detail) => this.selected.set(detail),
+      error: (err) => this.error.set(errorMessage(err)),
+    });
+  }
+
+  sync(): void {
+    this.syncing.set(true);
+    this.error.set('');
+    this.api.sync().subscribe({
+      next: (results) => {
+        this.syncing.set(false);
+        this.syncResults.set(results);
+        this.search(1);
+      },
+      error: (err) => {
+        this.syncing.set(false);
+        this.error.set(errorMessage(err));
+      },
+    });
+  }
+
+  addManual(): void {
+    this.error.set('');
+    this.api.addManualJob(this.manual).subscribe({
+      next: (job) => {
+        this.showManual.set(false);
+        this.manual = { url: '', title: '', company_name: '', location: '', description: '', remote: false };
+        this.notice.set(`Vacante "${job.title}" guardada.`);
+        this.selected.set(job);
+        this.search(1);
+      },
+      error: (err) => this.error.set(errorMessage(err)),
+    });
+  }
+
+  track(job: Job): void {
+    this.notice.set('');
+    this.error.set('');
+    this.api.createApplication(job.id).subscribe({
+      next: () => this.notice.set(`"${job.title}" quedó en tus postulaciones, en "Por revisar".`),
+      error: (err) => this.error.set(errorMessage(err)),
+    });
+  }
+}

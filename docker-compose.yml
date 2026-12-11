@@ -1,0 +1,46 @@
+# Postula AI en tu computador: docker compose up -d  →  http://localhost:8080
+name: postula-ai
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postula
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postula}
+      POSTGRES_DB: postula
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postula -d postula"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTULA_DATABASE_URL: postgresql+psycopg://postula:${POSTGRES_PASSWORD:-postula}@db:5432/postula
+      POSTULA_JWT_SECRET: ${POSTULA_JWT_SECRET:?Define POSTULA_JWT_SECRET en el archivo .env}
+      POSTULA_CORS_ORIGINS: '["http://localhost:8080"]'
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${POSTULA_PORT:-8080}:80"
+
+volumes:
+  pgdata:
